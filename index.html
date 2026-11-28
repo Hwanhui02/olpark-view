@@ -449,7 +449,7 @@
     @media (max-width:640px) { #venue-layer .overlay.tr, #venue-layer .overlay .tip { display:none; } #venue-layer .grp .btn { padding:7px 10px; font-size:12px; } }
     body.vmode #venue-bar { display:none; }
     body.vmode.vtransit aside.col > #panel-transit { display:flex !important; }
-    body.vmode.vtransit #venue-panel > :not(#vp-tabs) { display:none; }
+    body.vmode.vtransit #venue-panel > #vp-tabs ~ * { display:none !important; }
     .vcal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
     .vcal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; font-size:12px; }
     .vcal-grid span { padding:5px 0; border-radius:5px; } .vcal-grid .w { color:var(--text3); }
@@ -557,6 +557,23 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
   #side-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: inherit; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) { .layout > aside.col { transition: none !important; } }
+/* 편의시설 약도 */
+.am-map { width: 100%; height: auto; margin-top: 8px; display: block; border-radius: 10px; background: var(--bg); }
+.am-map .am-park { fill: rgba(52, 160, 90, .16); stroke: rgba(52, 160, 90, .5); stroke-width: 3; }
+.am-map .am-bld { fill: var(--fill); stroke: var(--text3); stroke-width: 3; }
+.am-map .am-sta { fill: #8b5cf6; }
+.am-map text { text-anchor: middle; font-size: 40px; font-weight: 600; fill: currentColor; }
+.am-map [data-pin] { cursor: pointer; } .am-map [data-pin] circle { fill: var(--accent); stroke: #fff; stroke-width: 4; } .am-map [data-pin] text { fill: #fff; font-size: 40px; font-weight: 800; }
+.am-map [data-pin="1"] circle, .am-map [data-pin="2"] circle { fill: #e8710a; }
+.am-map [data-pin].on circle { stroke: #ffd60a; stroke-width: 9; }
+.am-hit { background: var(--accent-soft); border-radius: 8px; padding-left: 8px !important; padding-right: 8px !important; }
+#vp-top-acts > * { flex: 1; text-align: center; word-break: keep-all; }
+#venue-layer { background: var(--bg) !important; }
+/* 좌석 선택 창: 시야 보기와 저장을 나란히 */
+.pick-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick-acts > .btn { flex: 1 1 130px; word-break: keep-all; padding-left: 8px !important; padding-right: 8px !important; }
+.pick-save { border: 1.5px solid var(--accent) !important; background: transparent !important; color: var(--accent) !important; font-weight: 700; }
+.pick-save.on { background: var(--accent-soft) !important; }
 /* 3D 위 저장 버튼 */
 .chip-save { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; font: 700 12px/1.3 inherit; font-family: inherit; cursor: pointer; pointer-events: auto; }
 .chip-save.on { background: transparent; color: var(--accent); }
@@ -657,8 +674,10 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
   <div id="vsit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="vsit-title">
     <div class="start-card" style="width:min(720px,94vw)">
       <h2 id="vsit-title">앉아 볼 좌석을 골라 주세요</h2>
-      <p>위에서 본 좌석도예요. 점을 누르면 그 자리에 앉아 봅니다.</p>
+      <p>위에서 본 좌석도예요. 점을 누른 뒤 시야를 보거나 저장하세요.</p>
       <div id="vsit-slot"></div>
+      <b id="vsit-picked" aria-live="polite">좌석을 눌러 선택하세요</b>
+      <div class="pick-acts"><button type="button" id="vsit-view" class="btn btn-primary">이 좌석에서 본 시야 보기</button><button type="button" id="vsit-save" class="btn pick-save">좌석 저장하기</button></div>
       <button type="button" id="vsit-close" class="btn btn-small">닫기</button>
     </div>
   </div>
@@ -817,7 +836,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           <div class="act-row" style="margin-top:8px"><a id="vp-book" class="btn btn-primary btn-small" target="_blank" rel="noopener">예매처로 이동</a><a id="vp-sched" class="btn btn-glass btn-small" target="_blank" rel="noopener">기관 공연일정 전체</a></div>
           <p id="vp-events-note" class="ev-note" style="margin-top:6px"></p>
         </div>
-        <details id="vp-sim" class="card glass sim" open>
+        <details id="vp-sim" class="card glass sim">
           <summary class="sim-sum"><span class="pill warn">예시 시뮬레이션</span><b>시간대별 출입구 혼잡</b></summary>
           <div class="sim-ctl"><button type="button" id="vp-sim-play" class="btn btn-primary btn-small">▶ 재생</button><span class="sim-note">실데이터 미연동 · 가정한 예시 값</span></div>
           <div id="vp-sim-chart" class="sim-bars"></div>
@@ -925,10 +944,11 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         </div>
         <details id="amenity" class="box" style="font-size:13px;line-height:1.6">
           <summary style="font-weight:700;cursor:pointer">물·간식 · 물품보관 위치</summary>
-          <p><b>매점 · KSPO DOME 2층 안</b><br>생수 판매 · 08:00~22:00(탄력 운영) · 02-2180-3717</p>
-          <p><b>편의점 CU · 만남의광장</b><br>올림픽공원역 4번 출구에서 도보 5분 · 07:00~23:00</p>
-          <p><b>물품보관함(유료) · 평화의광장 안내센터</b><br>몽촌토성역 쪽 · 09:00~19:00(12~13시 휴게) · 02-2180-3564~5<span class="am-warn">안내센터 운영시간에만 이용 가능. 19시 이후 끝나는 공연은 당일에 못 찾을 수 있어요.</span></p>
-          <p><b>지하철역 물품보관함</b><br>올림픽공원역 5호선: 1·2번 출구 주변 지하 1층<br>올림픽공원역 9호선: 3번 출입구 상가 주변<br>몽촌토성역 8호선: 지하 1층 1~5번 출구 방면 편의점 주변<br>한성백제역 9호선: 2번 출입구 방향 복도<br><span class="sim-note">요금·운영시간·빈 칸 정보는 자료에 없어요.</span></p>
+          <svg class="am-map" viewBox="0 0 1000 720" role="img" aria-label="올림픽공원 매점·편의점·물품보관함 위치 약도"><path d="M20 20 H980 V700 H20 Z" class="am-park"/><ellipse cx="640" cy="110" rx="84" ry="52" class="am-bld"/><text x="640" y="200" class="am-name">KSPO DOME</text><ellipse cx="590" cy="282" rx="60" ry="38" class="am-bld"/><text x="590" y="358" class="am-name">라이브아레나</text><ellipse cx="500" cy="420" rx="56" ry="34" class="am-bld"/><text x="500" y="492" class="am-name">우리금융아트홀</text><ellipse cx="800" cy="500" rx="66" ry="40" class="am-bld"/><text x="800" y="578" class="am-name">올림픽홀·뮤즈</text><rect x="909" y="189" width="32" height="32" rx="7" class="am-sta"/><text x="962" y="330" class="am-name" style="text-anchor:end">올림픽공원역</text><rect x="46" y="624" width="32" height="32" rx="7" class="am-sta"/><text x="42" y="692" class="am-name" style="text-anchor:start">몽촌토성역</text><rect x="314" y="574" width="32" height="32" rx="7" class="am-sta"/><text x="330" y="648" class="am-name" style="text-anchor:middle">한성백제역</text><g data-pin="1" tabindex="0" role="button" aria-label="1 KSPO DOME 2층 매점"><circle cx="722" cy="66" r="33"/><text x="722" y="79">1</text></g><g data-pin="2" tabindex="0" role="button" aria-label="2 CU 올림픽공원점, 만남의광장"><circle cx="805" cy="232" r="33"/><text x="805" y="245">2</text></g><g data-pin="3" tabindex="0" role="button" aria-label="3 평화의광장 안내센터 물품보관함"><circle cx="180" cy="450" r="33"/><text x="180" y="463">3</text></g><g data-pin="4" tabindex="0" role="button" aria-label="4 올림픽공원역 보관함 5호선과 9호선"><circle cx="925" cy="135" r="33"/><text x="925" y="148">4</text></g><g data-pin="5" tabindex="0" role="button" aria-label="5 몽촌토성역 보관함"><circle cx="100" cy="576" r="33"/><text x="100" y="589">5</text></g><g data-pin="6" tabindex="0" role="button" aria-label="6 한성백제역 보관함"><circle cx="385" cy="540" r="33"/><text x="385" y="553">6</text></g></svg><p class="sim-note am-cap" style="margin:4px 0 6px">번호를 누르면 설명이 강조돼요. 공원 안내도를 보고 대략 옮긴 약도라 실제 위치·거리·길과 다릅니다. ①② 매점, ③~⑥ 물품보관.</p>
+          <p data-pin-text="1"><b>① 매점 · KSPO DOME 2층 안</b><br>생수 판매 · 08:00~22:00(탄력 운영) · 02-2180-3717</p>
+          <p data-pin-text="2"><b>② 편의점 CU · 만남의광장</b><br>올림픽공원역 4번 출구에서 도보 5분 · 07:00~23:00</p>
+          <p data-pin-text="3"><b>③ 물품보관함(유료) · 평화의광장 안내센터</b><br>몽촌토성역 쪽 · 09:00~19:00(12~13시 휴게) · 02-2180-3564~5<span class="am-warn">안내센터 운영시간에만 이용 가능. 19시 이후 끝나는 공연은 당일에 못 찾을 수 있어요.</span></p>
+          <p data-pin-text="4 5 6"><b>④⑤⑥ 지하철역 물품보관함</b><br>④ 올림픽공원역 5호선: 1·2번 출구 주변 지하 1층<br>④ 올림픽공원역 9호선: 3번 출입구 상가 주변<br>⑤ 몽촌토성역 8호선: 지하 1층 1~5번 출구 방면 편의점 주변<br>⑥ 한성백제역 9호선: 2번 출입구 방향 복도<br><span class="sim-note">요금·운영시간·빈 칸 정보는 자료에 없어요.</span></p>
           <p class="sim-note">출처: 올림픽공원 홈페이지 편의시설 안내(2026-11-28 확인), 서울교통공사 물품보관함 위치정보(15044234, 2026-09-30 기준). 자동 갱신되지 않습니다.</p>
         </details>
       </div>
@@ -1084,7 +1104,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
       <p class="ev-note">예매 가능 여부(이미 팔린 좌석)는 데이터에 없어 모든 좌석을 선택 가능으로 표시합니다. 좌석 번호는 객석에서 무대를 보고 왼쪽부터 세었고, 열·번호 배치는 도면의 구역 좌석 수에 맞춘 근사입니다.</p>
       <div class="pick-foot">
         <div id="pick-summary" style="font-weight:700;font-size:15px"></div>
-        <button type="button" id="pick-confirm" class="btn btn-primary">이 좌석에서 본 시야 보기</button>
+        <div class="pick-acts"><button type="button" id="pick-confirm" class="btn btn-primary">이 좌석에서 본 시야 보기</button><button type="button" id="pick-save" class="btn pick-save">좌석 저장하기</button></div>
       </div>
     </div>
   </div>
@@ -2315,8 +2335,15 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         document.getElementById('pick-summary').textContent = ok ? z.name.split(' · ')[0] + ' · ' + pick.row + '열 ' + pick.seat + '번' : '좌석을 눌러 선택하세요';
         document.getElementById('pick-confirm').disabled = !ok;
         document.getElementById('pick-confirm').style.opacity = ok ? 1 : 0.45;
+        syncPickSave();
       }
       function tagOf(z) { return z.kind === 'inner' ? '낮은 층 블록' : z.kind === 'outer' ? '높은 층 스탠드' : z.kind === 'box' ? 'BOX석' : '휠체어석'; }
+      function syncPickSave() {
+        const b = document.getElementById('pick-save'), sv = loadSaved(), ok = !!(pick && pick.row > 0);
+        const same = ok && sv && sv.zone === pick.zoneId && sv.row === pick.row && sv.seat === pick.seat;
+        b.disabled = !ok; b.style.opacity = ok ? 1 : 0.45; b.classList.toggle('on', !!same); b.setAttribute('aria-pressed', String(!!same));
+        b.textContent = same ? '✓ 저장됨 · 눌러서 해제' : '좌석 저장하기';
+      }
       function openSeatModal() {
         if (!pickMapBuilt) buildPickMap();
         const sel = currentSeat();
@@ -2417,7 +2444,8 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         let curVenue = 0;
         function showVenue(i) {
           curVenue = i;
-          if (!document.getElementById('vp-amenity')) { const c = document.getElementById('amenity').cloneNode(true); c.id = 'vp-amenity'; c.querySelector('p').remove(); document.getElementById('venue-panel').appendChild(c); } // 매점 첫 항목은 KSPO DOME 전용
+          document.getElementById('vp-sim').open = false;
+          if (!document.getElementById('vp-amenity')) { const c = document.getElementById('amenity').cloneNode(true); c.id = 'vp-amenity'; document.getElementById('venue-panel').appendChild(c); } // 매점 첫 항목은 KSPO DOME 전용
           const [nm, sub, cap, img, vr, note] = VENUES[i];
           vseg.querySelectorAll('button[data-i]').forEach(b => b.classList.toggle('active', +b.dataset.i === i)); document.getElementById('venue-select').value = String(i);
           document.getElementById('venue-head').textContent = nm + (sub ? ' (' + sub + ')' : '');
@@ -2990,12 +3018,20 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         let vsitHome = null;
         function v3AskSeat() {
           const cv = document.getElementById('vp-map'); if (!vsitHome) { vsitHome = document.createComment('vp-map'); cv.parentNode.insertBefore(vsitHome, cv); }
-          cv.classList.remove('big'); document.getElementById('vsit-slot').appendChild(cv); v3Map(); document.getElementById('vsit-modal').classList.add('open');
+          cv.classList.remove('big'); document.getElementById('vsit-slot').appendChild(cv); v3Map(); document.getElementById('vsit-modal').classList.add('open'); syncVsit();
         }
+        function syncVsit() {
+          const s = V3.sel, saved = !!s && /저장됨/.test(document.getElementById('vp-save').textContent), v = document.getElementById('vsit-view'), b = document.getElementById('vsit-save');
+          document.getElementById('vsit-picked').textContent = s ? s.label : '좌석을 눌러 선택하세요';
+          [v, b].forEach(x => { x.disabled = !s; x.style.opacity = s ? 1 : 0.45; });
+          b.classList.toggle('on', saved); b.setAttribute('aria-pressed', String(saved)); b.textContent = saved ? '✓ 저장됨 · 눌러서 해제' : '좌석 저장하기';
+        }
+        document.getElementById('vsit-view').addEventListener('click', () => { if (!V3.sel) return; v3AskDone(); v3Pov(true); });
+        document.getElementById('vsit-save').addEventListener('click', () => { if (!V3.sel) return; document.getElementById('vp-save').click(); syncVsit(); });
         function v3AskDone() { if (!vsitHome) return; const cv = document.getElementById('vp-map'); vsitHome.parentNode.replaceChild(cv, vsitHome); vsitHome = null; document.getElementById('vsit-modal').classList.remove('open'); }
         document.getElementById('vsit-close').addEventListener('click', v3AskDone);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') v3AskDone(); });
-        document.getElementById('vp-map').addEventListener('click', () => setTimeout(() => { if (vsitHome && V3.sel) { v3AskDone(); v3Pov(true); } }, 0));
+        document.getElementById('vp-map').addEventListener('click', () => setTimeout(() => { if (vsitHome) syncVsit(); }, 0));
         function v3Pov(on) { if (on && !V3.sel) { v3AskSeat(); return; } V3.pov = on && !!V3.sel; (V3.gates || []).forEach(g => { g.door.visible = !V3.pov; }); V3.look = [0, V3.pov ? -0.16 : 0]; (V3.labels || []).forEach(s => { s.visible = !V3.pov; }); if (V3.pov && innerWidth < 1100) { const el = document.getElementById('venue-layer'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } document.getElementById('venue-3d-note').style.display = V3.pov ? 'none' : ''; if (V3.marker) V3.marker.visible = !V3.pov; if (V3.pin) V3.pin.visible = !V3.pov; (V3.routeObjs || []).forEach(o => { o.visible = !V3.pov; }); if (document.body.classList.contains('vmode')) { document.getElementById('btn-view-overview').classList.toggle('active', !V3.pov); document.getElementById('btn-view-pov').classList.toggle('active', V3.pov); } document.getElementById('vh-mode').textContent = V3.pov ? '1인칭 좌석 시야 · 드래그로 시선 이동' : '전체 조감도'; document.getElementById('vh-sit').textContent = V3.pov ? '조감도로' : '좌석 시야'; if (V3.screen) V3.screen.visible = V3.pov; document.getElementById('vh-stand').classList.toggle('hidden', !V3.pov); v3DrawRoute(); document.querySelectorAll('#venue-layer .overlay.tr, #venue-layer .overlay.bl').forEach(o => o.classList.toggle('hidden', V3.pov)); document.getElementById('vp-pov').classList.toggle('active', V3.pov); document.getElementById('venue-3d-info').textContent = V3.pov ? '끌면 시선이 돌아갑니다. 시야는 무대 중심을 향한 단순 계산이며 가림(앞사람·구조물)은 반영하지 않았습니다.' : '좌석 점·구역을 누르면 정보가 나옵니다. 끌면 회전, 두 손가락·휠로 확대합니다.'; }
         (() => {
           const zs = document.getElementById('vp-zone'), rs = document.getElementById('vp-row'), ss = document.getElementById('vp-seat');
@@ -3169,22 +3205,48 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         vhOn('vh-full', () => { document.getElementById('btn-fullscreen').click(); document.getElementById('vh-full').textContent = document.querySelector('.viewport').classList.contains('fs') ? '화면 닫기' : '전체 화면'; });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') setTimeout(() => { document.getElementById('vh-full').textContent = document.querySelector('.viewport').classList.contains('fs') ? '화면 닫기' : '전체 화면'; }, 0); });
         const V3_KEY = ['arena', 'hall', 'woori', 'muse'];
+        // 건물 내부: KSPO DOME 3D처럼 바닥·벽·기둥·지붕 트러스·무대를 그린다. 벽은 안쪽 면만 그려서 카메라 쪽 벽은 저절로 보이지 않는다.
+        // 벽의 위치·모양은 좌석·출입구 배치를 감싸는 선으로 만든 가정이며 실제 건물 도면이 아니다.
+        function v3Shell(i) {
+          const raw = V3.pick.flatMap(p => p.list).map(p => [p.x, p.z]); V3.zoneMeshes.forEach(m => raw.push([m.userData.zone.x, m.userData.zone.z])); V3.gates.forEach(g => raw.push([g.x, g.z]));
+          const st = V3.stage, sw = i === 3 ? 4 : 9; [[-sw, -4], [sw, -4], [-sw, 2], [sw, 2]].forEach(([dx, dz]) => raw.push([st.x + dx, st.z + dz]));
+          const pad = i === 3 ? 1.8 : 3.2, pts = []; raw.forEach(([x, z]) => { for (let k = 0; k < 8; k++) pts.push([x + Math.cos(k * Math.PI / 4) * pad, z + Math.sin(k * Math.PI / 4) * pad]); });
+          pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+          const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = list => { const h = []; list.forEach(p => { while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); }); h.pop(); return h; };
+          let hull = half(pts).concat(half(pts.slice().reverse()));
+          const cx = hull.reduce((s, p) => s + p[0], 0) / hull.length, cz = hull.reduce((s, p) => s + p[1], 0) / hull.length;
+          if (i === 0) { const R = Math.max(...hull.map(p => Math.hypot(p[0] - cx, p[1] - cz))) + 1; hull = Array.from({ length: 48 }, (_, k) => [cx + Math.cos(k / 48 * Math.PI * 2) * R, cz + Math.sin(k / 48 * Math.PI * 2) * R]); }
+          const H = [13, 14, 10, 6][i], col = DARK ? { out: 0x0f1218, floor: 0x2a2f3c, wall: 0x343b4c, low: 0x232938, col: 0x4a5368, rim: 0x6b7690 } : { out: 0xcfd4de, floor: 0xa8957c, wall: 0xdfe3ec, low: 0xb9c0cf, col: 0x9aa4b8, rim: 0x7d879c };
+          const add = m => { V3.scene.add(m); return m; };
+          const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: col.out }))); ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.12, cz);
+          const shape = new THREE.Shape(hull.map(p => new THREE.Vector2(p[0], -p[1]))), floor = add(new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: col.floor, side: THREE.DoubleSide }))); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.05;
+          const mats = {}, mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c, side: THREE.FrontSide }));
+          // 안쪽을 향한 판. 바깥쪽에 있는 카메라에는 보이지 않는다
+          const panel = (ax, az, bx, bz, y0, y1, c, inset) => { const mx = (ax + bx) / 2, mz = (az + bz) / 2, len = Math.hypot(bx - ax, bz - az); if (len < 0.05) return; let nx = -(bz - az) / len, nz = (bx - ax) / len; if (nx * (cx - mx) + nz * (cz - mz) < 0) { nx = -nx; nz = -nz; }
+            const m = add(new THREE.Mesh(new THREE.PlaneGeometry(len, y1 - y0), mat(c))); m.position.set(mx + nx * (inset || 0), (y0 + y1) / 2, mz + nz * (inset || 0)); m.rotation.y = Math.atan2(nx, nz); };
+          hull.forEach((p, k) => { const q = hull[(k + 1) % hull.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(len / (i === 3 ? 3 : 5.5)));
+            panel(p[0], p[1], q[0], q[1], 0, H, col.wall, 0); panel(p[0], p[1], q[0], q[1], 0, 1.3, col.low, 0.04); panel(p[0], p[1], q[0], q[1], H - 0.7, H - 0.35, col.col, 0.05);
+            for (let j = 0; j < n; j++) { if (len / n < 0.6 && j) continue; const t0 = j / n, t1 = Math.min(1, t0 + 0.34 / Math.max(0.34, len)); if (i === 0 && k % 3) continue; panel(p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0, p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1, 0, H, col.col, 0.09); } });
+          const lm = new THREE.LineBasicMaterial({ color: col.rim, transparent: true, opacity: 0.45 }), line = a => add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(a.map(v => new THREE.Vector3(...v))), lm));
+          line(hull.concat([hull[0]]).map(p => [p[0], H, p[1]]));
+          for (let k = 0; k < 6; k++) { const p = hull[Math.floor(k * hull.length / 12)], q = hull[Math.floor(k * hull.length / 12 + hull.length / 2) % hull.length]; line([[p[0], H, p[1]], [cx, H + 2.2, cz], [q[0], H, q[1]]]); }
+          // 객석 아래 계단식 바닥(올림픽홀은 전용 처리가 있다)
+          if (i !== 1) { const up = V3.pick.flatMap(p => p.list).filter(p => p.y > 1.1); if (up.length) { const g = 0.7, cells = [], xs = up.map(p => p.x), zs = up.map(p => p.z);
+              for (let x = Math.min(...xs) - 0.8; x <= Math.max(...xs) + 0.8; x += g) for (let z = Math.min(...zs) - 0.8; z <= Math.max(...zs) + 0.8; z += g) { let hit = null, best = 1.1 * 1.1; for (const p of up) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < best) { best = d; hit = p; } } if (hit) cells.push([x, z, Math.max(0.2, hit.y - 0.42)]); }
+              const mesh = add(new THREE.InstancedMesh(new THREE.BoxGeometry(g, 1, g), new THREE.MeshLambertMaterial({ color: col.low }), cells.length)), M = new THREE.Matrix4(); cells.forEach((c, k) => { M.makeScale(1, c[2], 1); M.setPosition(c[0], c[2] / 2, c[1]); mesh.setMatrixAt(k, M); }); } }
+          // 무대 배경: 대형 스크린과 좌우 전광판(크기·모양은 가정). 객석 쪽(+z) 면만 그려서 무대 뒤에서 보는 조감도는 가리지 않는다.
+          // 티켓링크 라이브 아레나는 무대 위치가 정해져 있지 않아 그리지 않는다.
+          if (i !== 0) { const k = i === 3 ? 0.45 : i === 2 ? 0.75 : 1, back = st.z - 3.2 * k, face = (w, h, x, y, z, c, ry) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.FrontSide }))); m.position.set(x, y, z); m.rotation.y = ry || 0; };
+            face(13 * k, 5.4 * k, st.x, st.y + 3.4 * k, back, DARK ? 0x2c2f3a : 0x3a4056); [-1, 1].forEach(sd => face(3.4 * k, 4 * k, st.x + sd * 9 * k, st.y + 3.2 * k, back + 0.8 * k, 0x0a84ff, -sd * 0.28)); face(23.2 * k, 0.3, st.x, 7 * k, back + 0.9 * k, col.col); }
+        }
         function v3Show(i, note) {
           v3Init(); V3.stageBase = null; V3.stageType = 'end'; V3.sub = null; V3.stageExtra = []; V3.idx = i; V3.labels = []; V3.pick = []; V3.all = []; V3.zoneList = []; V3.gates = []; V3.dir = []; V3.zoneMeshes = []; V3.sel = null; V3.marker = null; V3.line = null; V3.pov = false; V3.look = [0, 0]; document.getElementById('venue-sel').textContent = '좌석이나 구역을 누르거나 위에서 고르세요.'; ['vs-dist', 'vs-angle', 'vs-height', 'vs-gate', 'vs-score'].forEach(id => { document.getElementById(id).textContent = '—'; }); document.getElementById('vp-pov').classList.remove('active');
           V3.scene = new THREE.Scene(); V3.scene.background = new THREE.Color(DARK ? 0x0a0b0f : 0xf2f4f8);
           V3.scene.add(new THREE.AmbientLight(0xffffff, 0.75)); const dl = new THREE.DirectionalLight(0xffffff, 0.7); dl.position.set(30, 60, 20); V3.scene.add(dl);
           const r = V3_BUILD[V3_KEY[i]]();
           { const seen = {}; V3.zoneMeshes.forEach(m => { const z = m.userData.zone; if (!seen[z.label]) { seen[z.label] = 1; V3.zoneList.push(z); } }); V3.zoneList.sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true })); }
-          { const st = V3.stage, scr = new THREE.Mesh(new THREE.BoxGeometry(i === 0 ? 12 : i === 3 ? 5 : 8, i === 3 ? 2.2 : 3.6, 0.3), new THREE.MeshBasicMaterial({ color: 0x334e68 })); scr.position.set(st.x, st.y + (i === 3 ? 2.2 : 3.4), st.z - (i === 0 ? 0 : i === 3 ? 1.2 : 2.5)); scr.visible = false; V3.scene.add(scr); V3.screen = scr; }
-          { // 건물 껍데기: 바닥·벽(반투명)·무대 뒤 벽 — 시야에서 허공이 보이지 않게
-            const pts = V3.pick.flatMap(p => p.list); V3.zoneMeshes.forEach(m => pts.push({ x: m.userData.zone.x, z: m.userData.zone.z })); V3.gates.forEach(g => pts.push({ x: g.x, z: g.z })); // 출입구가 벽 밖에 놓이지 않게
-            let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
-            const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, wd = x1 - x0 + 14, dp = z1 - z0 + 14, H = i === 0 ? 26 : i === 1 ? 20 : 12;
-            const fl = new THREE.Mesh(new THREE.PlaneGeometry(wd + 40, dp + 40), new THREE.MeshLambertMaterial({ color: DARK ? 0x1a1e28 : 0xd9dde6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, -0.05, cz); V3.scene.add(fl);
-            const wm = new THREE.MeshLambertMaterial({ color: DARK ? 0x2a3040 : 0xe9ecf2, transparent: true, opacity: 0.5, side: THREE.BackSide });
-            if (i === 0) { const cy = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(wd, dp) / 2 + 6, Math.max(wd, dp) / 2 + 6, H, 48, 1, true), wm); cy.position.set(cx, H / 2, cz); V3.scene.add(cy); }
-            else { [[wd, 0.5, cx, cz - dp / 2], [wd, 0.5, cx, cz + dp / 2]].forEach(([w, t, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, t), wm); m.position.set(x, H / 2, z); V3.scene.add(m); }); [[cx - wd / 2], [cx + wd / 2]].forEach(([x]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, H, dp), wm); m.position.set(x, H / 2, cz); V3.scene.add(m); }); }
-          }
+          { const st = V3.stage, scr = new THREE.Mesh(new THREE.BoxGeometry(i === 0 ? 12 : i === 3 ? 5 : 8, i === 3 ? 2.2 : 3.6, 0.3), new THREE.MeshBasicMaterial({ color: 0x334e68 })); scr.position.set(st.x, st.y + (i === 3 ? 2.2 : 3.4), st.z - (i === 0 ? 0 : i === 3 ? 1.2 : 2.5)); scr.visible = false; V3.screen = scr; }
+          v3Shell(i);
           { const pts = V3.all; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0; pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); ys += p.y; });
             const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ext = Math.max(x1 - x0, z1 - z0), circular = i === 0;
             V3.orbit.t.set(cx, pts.length ? ys / pts.length * 0.8 : 1, cz); { const asp = (V3.wrap.clientWidth || 900) / Math.max(1, V3.wrap.clientHeight || 600); V3.orbit.d = Math.max(14, ext * (circular ? 1.25 : 1.05)) * Math.max(1, 1.2 / asp); } V3.orbit.th = circular ? 0.2 : Math.PI + 0.25; V3.orbit.ph = circular ? 0.85 : 1.0; const lk = Math.max(0.35, Math.min(1, ext / 60)); (V3.labels || []).forEach(sp => sp.scale.multiplyScalar(lk)); } // 무대 쪽에서 객석을 정면으로 바라보는 시작 시점
@@ -3591,11 +3653,19 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         document.getElementById('cal-next').addEventListener('click', () => { const [y, m] = calYM.split('-').map(Number); calYM = m === 12 ? ymStr(y + 1, 1) : ymStr(y, m + 1); renderCalendar(); });
         document.getElementById('btn-open-seatmap').addEventListener('click', openSeatModal);
         document.getElementById('close-seat-modal').addEventListener('click', () => document.getElementById('seat-modal').classList.remove('open'));
-        document.getElementById('pick-confirm').addEventListener('click', () => {
-          if (!pick || !pick.row) return;
+        const applyPick = () => {
           pickSeat(); state.selectedZoneId = pick.zoneId; state.selectedRow = pick.row; state.selectedSeat = pick.seat;
           document.getElementById('seat-zone-select').value = pick.zoneId;
           fillRowSeatSelects('keep'); updateSeatAnalysisUI();
+        };
+        // 저장만 할 때는 좌석을 선택해 두고 창은 그대로 둔다. 저장·해제는 기존 저장 버튼이 한다.
+        document.getElementById('pick-save').addEventListener('click', () => {
+          if (!pick || !pick.row) return;
+          applyPick(); document.getElementById('btn-save-seat').click(); syncPickSave();
+        });
+        document.getElementById('pick-confirm').addEventListener('click', () => {
+          if (!pick || !pick.row) return;
+          applyPick();
           document.getElementById('seat-modal').classList.remove('open');
           setViewMode('pov');
         });
@@ -3649,6 +3719,30 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
       sync();
     });
   })();
+  </script>
+<script>
+  // 다른 공연장 메뉴를 KSPO DOME과 같은 순서로: 공연 일정 → 예매·좌석도·저장 → 예시 시뮬레이션 → 탭 → 좌석
+  (() => {
+    const $ = id => document.getElementById(id), panel = $('venue-panel'), ev = $('vp-events').closest('.report'), sim = $('vp-sim'), tabs = $('vp-tabs');
+    const cal = $('vp-cal'), fold = document.createElement('details'); fold.className = 'vfold'; fold.id = 'vf-cal'; fold.innerHTML = '<summary>달력으로 보기</summary>';
+    cal.parentNode.insertBefore(fold, cal); fold.appendChild(cal); $('vp-events').after(fold); ev.id = 'vp-eventcard';
+    const row = document.createElement('div'); row.className = 'act-row'; row.id = 'vp-top-acts';
+    const mk = (id, text) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'btn btn-glass btn-small'; b.textContent = text; return b; };
+    const pickBtn = mk('vp-pickmap', '좌석도에서 고르기'), saveBtn = mk('vp-save-top', '내 좌석으로 저장');
+    row.append($('vp-book'), pickBtn, saveBtn);
+    pickBtn.addEventListener('click', () => $('vh-sit').click());
+    saveBtn.addEventListener('click', () => { if (!/골라|눌러/.test($('vh-seat').textContent)) $('vp-save').click(); else $('vh-sit').click(); });
+    new MutationObserver(() => { const t = $('vp-save').textContent; saveBtn.textContent = /저장됨/.test(t) ? '내 좌석 저장됨 · 해제' : '내 좌석으로 저장'; }).observe($('vp-save'), { childList: true, characterData: true, subtree: true });
+    [ev, row, sim, tabs].reverse().forEach(el => panel.prepend(el));
+  })();
+
+  // 편의시설 지도: 번호를 누르면 아래 설명을 강조한다
+  document.addEventListener('click', e => {
+    const pin = e.target.closest('.am-map [data-pin]'); if (!pin) return;
+    const box = pin.closest('details'); box.querySelectorAll('[data-pin-text]').forEach(t => t.classList.toggle('am-hit', t.dataset.pinText.split(' ').includes(pin.dataset.pin)));
+    box.querySelectorAll('.am-map [data-pin]').forEach(p => p.classList.toggle('on', p === pin));
+    const hit = box.querySelector('.am-hit'); if (hit) hit.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
   </script>
 </body>
 </html>
