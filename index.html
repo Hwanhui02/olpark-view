@@ -489,7 +489,7 @@
   @media (max-width: 500px) { #walk-credit { font-size: 9px !important; line-height: 1.2; left: 4px !important; bottom: 0 !important; padding: 0 4px !important; white-space: nowrap; letter-spacing: -0.3px; } }
 body.vmode #trip-plan { display: none !important; }
 #cmp-box table { min-width: 0 !important; }
-body.noseat:not(.vmode) #panel-seat > :not(:first-child), body.noseat #hud-seat-tag { display: none !important; }
+body.noseat:not(.vmode) #panel-seat > :not(:first-child):not(#amenity), body.noseat #hud-seat-tag { display: none !important; }
 body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 구역을 누르거나 위에서 구역을 고르면 시야와 길 안내가 나옵니다.'; display: block; margin-top: 10px; font-size: 13px; color: var(--text3); }
 .wx-pill { display: block; margin-top: 4px; width: fit-content; }
 .live-box { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: var(--fill); font-size: 13px; }
@@ -512,6 +512,58 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
   .viewport > .overlay.bl .grp > button { padding: 6px 1px !important; font-size: 11px !important; min-width: 0 !important; width: auto !important; min-height: 36px; }
   .viewport > .overlay.bl { left: 8px !important; right: 8px !important; bottom: 8px !important; }
   .viewport > .overlay.tl .seat-chip { padding: 6px 10px !important; }
+}
+/* 휴대폰 다듬기: ① 머리글 줄이기 ② 버튼을 3D 아래 띠로 ③ 값 없는 날씨·지하철 숨김 ④ 빈 공연 카드 작게 ⑤ 편의시설 카드 정리 */
+.wx-pill[hidden], .live-box[hidden] { display: none !important; }
+.ev-card.empty .ev-title { display: none; }
+.ev-card.empty .ev-body { display: flex; align-items: center; gap: 10px; }
+.ev-card.empty .ev-top { order: 2; flex: none; }
+.ev-card.empty .ev-note { flex: 1; margin: 0; }
+.ev-card.empty { padding: 10px 12px; }
+#amenity p, #vp-amenity p { margin: 0 !important; padding: 8px 0; border-top: 1px solid var(--hairline); }
+#amenity .sim-note, #vp-amenity .sim-note { font-size: 11px; line-height: 1.5; }
+#amenity .am-warn, #vp-amenity .am-warn { display: block; margin-top: 3px; font-weight: 700; color: #b45309; }
+@media (max-width: 640px) {
+  .nav-inner { gap: 6px; padding: 8px 10px; }
+  .nav-mid, .nav-right { display: contents; }
+  .nav .brand { order: 1; flex: 1; gap: 8px; }
+  .nav .logo { width: 30px; height: 30px; border-radius: 9px; }
+  .nav .brand h1 { font-size: 16px; }
+  .nav .brand h1 small, #btn-nav-calendar, .nav [aria-label="바로가기"] { display: none !important; }
+  .nav #venue-select { order: 2; width: 52% !important; min-width: 0 !important; }
+  .nav [aria-label="보기 방식"], .nav [aria-label="무대 레이아웃"] { order: 3; width: 100%; display: flex; }
+  .nav [aria-label="무대 레이아웃"] { order: 4; }
+  .nav .seg button { flex: 1; padding-top: 5px; padding-bottom: 5px; font-size: 12px; }
+  .nav .pill.warn { order: 5; font-size: 10.5px; padding: 2px 8px; }
+}
+@media (max-width: 500px) {
+  .viewport:not(.fs) { height: clamp(500px, 68vh, 640px); }
+  .viewport #canvas-container, .viewport #venue-3d-wrap { bottom: 92px !important; }
+  .viewport::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: var(--fill); border-top: 1px solid var(--hairline); z-index: 1; pointer-events: none; }
+  .viewport > .overlay.bl { z-index: 2; }
+}
+/* 옆 패널 = 여닫는 사이드바. 기본은 닫힘 */
+#side-toggle { position: fixed; right: 0; top: 44%; z-index: 55; writing-mode: vertical-rl; padding: 14px 7px; border: 0; border-radius: 10px 0 0 10px; background: var(--accent); color: #fff; font: 700 13px/1.2 inherit; font-family: inherit; letter-spacing: .04em; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+#side-close { display: none; }
+#side-back { display: none; }
+body.side-open #side-close { display: block; position: sticky; top: 0; z-index: 3; align-self: flex-end; margin-left: auto; }
+@media (min-width: 1101px) {
+  body:not(.side-open) .layout { grid-template-columns: minmax(0, 1fr) !important; }
+  body:not(.side-open) .layout > aside.col { display: none !important; }
+}
+@media (max-width: 1100px) {
+  .layout > aside.col { position: fixed; top: 0; bottom: 0; right: -105%; width: min(400px, 92vw); max-height: none; overflow-y: auto; overscroll-behavior: contain; z-index: 50; margin: 0; padding: 10px 12px 24px; background: var(--bg, #f2f2f7); box-shadow: -8px 0 30px rgba(0,0,0,.25); visibility: hidden; transition: right .22s ease, visibility .22s; flex-wrap: nowrap; }
+  .layout > aside.col > * { flex-shrink: 0; }
+  body.side-open .layout > aside.col { right: 0; visibility: visible; }
+  body.side-open #side-back { display: block; position: fixed; inset: 0; z-index: 49; background: rgba(0,0,0,.35); }
+  body.side-open #side-toggle { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .layout > aside.col { transition: none !important; } }
+/* 무대 형태(돌출·360도)는 KSPO DOME에만 있다 */
+body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
+@media (max-width: 500px) {
+  .viewport > .overlay.bl .kind-view { padding-right: 34px; }
+  .viewport::after { background: var(--bg) !important; }
 }
 </style>
 <style>/* 공개본: 도면 이미지 미포함 */ #btn-plan-1f, button[data-v="orig"] { display:none !important; }</style>
@@ -555,6 +607,8 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
     </div>
   </header>
 
+  <button type="button" id="side-toggle" aria-controls="side-panel" aria-expanded="false">좌석·주차 메뉴</button>
+  <div id="side-back"></div>
   <main class="layout">
     <!-- 좌측: 3D + 타임라인 -->
     <section class="col">
@@ -566,7 +620,7 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
           <button type="button" id="vh-stand" class="btn btn-primary btn-small hidden">← 일어나기 (조감도)</button>
           <div class="overlay tl">
             <div class="chip glass"><span class="live-dot" aria-hidden="true"></span><strong id="vh-mode" style="font-size:13px">전체 조감도</strong></div>
-            <div class="chip glass seat-chip"><span class="sub">선택한 좌석</span><span class="line"><strong id="vh-seat">좌석을 눌러 선택하세요</strong></span><span class="pill wx-pill">밖 날씨 확인 중…</span></div>
+            <div class="chip glass seat-chip"><span class="sub">선택한 좌석</span><span class="line"><strong id="vh-seat">좌석을 눌러 선택하세요</strong></span><span class="pill wx-pill" hidden>밖 날씨 확인 중…</span></div>
           </div>
           <div class="overlay tr">
             <div class="legend glass"><b>출입구 혼잡도 (예시)</b><span class="lg"><i class="dot ok"></i>여유</span><span class="lg"><i class="dot warn"></i>보통</span><span class="lg"><i class="dot bad"></i>혼잡</span></div>
@@ -609,7 +663,7 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
               <strong id="hud-selected-seat">41구역 · 219석 · 8열</strong>
               <span id="hud-seat-tag" class="pill info">바깥 스탠드 · 정면</span>
             </span>
-            <span class="pill wx-pill">밖 날씨 확인 중…</span>
+            <span class="pill wx-pill" hidden>밖 날씨 확인 중…</span>
           </div>
         </div>
 
@@ -653,7 +707,8 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
     </section>
 
     <!-- 우측: 패널 -->
-    <aside class="col">
+    <aside class="col" id="side-panel" aria-label="좌석·주차 메뉴">
+      <button type="button" id="side-close" class="btn btn-small">✕ 닫기</button>
       <div id="venue-panel" class="card glass stack">
         <div class="seg wide" id="vp-tabs" role="tablist"><button type="button" data-tab="seat" class="active">좌석 시야 · 내부 동선</button><button type="button" data-tab="transit">주차 · 대중교통</button></div>
         <div>
@@ -758,14 +813,6 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
 
       <!-- 탭 1 -->
       <div id="panel-seat" class="card glass stack">
-        <details id="amenity" class="box" style="font-size:13px;line-height:1.65">
-          <summary style="font-weight:700;cursor:pointer">물·간식 · 물품보관 위치</summary>
-          <p style="margin:8px 0 0"><b>KSPO DOME 2층 안 매점</b> (KSPO 1·2호점) · 생수 판매 · 08:00~22:00, 탄력 운영 · 02-2180-3717</p>
-          <p style="margin:6px 0 0"><b>CU 올림픽공원점</b> · 만남의광장, 올림픽공원역 4번 출구에서 도보 5분 · 07:00~23:00</p>
-          <p style="margin:6px 0 0"><b>물품보관함(유료)</b> · 평화의광장 안내센터(몽촌토성역 쪽) · 09:00~19:00, 12:00~13:00 휴게 · 02-2180-3564~5<br>안내센터 운영시간에만 쓸 수 있습니다. 공연이 19시 이후에 끝나면 당일에 짐을 못 찾을 수 있으니 맡기기 전에 확인하세요.</p>
-          <p style="margin:6px 0 0"><b>지하철역 물품보관함</b> (서울교통공사 자료, 2026-09-30 기준)<br>· 올림픽공원역 5호선: 1·2번 출구 주변 지하 1층<br>· 올림픽공원역 9호선: 3번 출입구 상가 주변<br>· 몽촌토성역 8호선: 지하 1층 1~5번 출구 방면 편의점 주변<br>· 한성백제역 9호선: 2번 출입구 방향 복도<br>이 자료에는 요금·운영시간·빈 칸 정보가 없습니다.</p>
-          <p class="sim-note" style="margin:6px 0 0">올림픽공원 홈페이지 편의시설 안내를 2026-11-28에 옮겨 적었고, 지하철역 보관함은 공공데이터포털 「서울교통공사_물품보관함 위치정보」(15044234) 파일에서 옮겼습니다(모두 자동 갱신 안 됨).</p>
-        </details>
         <div>
           <div class="field-label">
             <label for="seat-zone-select">좌석 구역 · 열</label>
@@ -814,6 +861,14 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
         <div class="cta">
           <button type="button" id="btn-cta-pov" class="btn btn-primary">이 좌석에서 본 시야 보기</button>
         </div>
+        <details id="amenity" class="box" style="font-size:13px;line-height:1.6">
+          <summary style="font-weight:700;cursor:pointer">물·간식 · 물품보관 위치</summary>
+          <p><b>매점 · KSPO DOME 2층 안</b><br>생수 판매 · 08:00~22:00(탄력 운영) · 02-2180-3717</p>
+          <p><b>편의점 CU · 만남의광장</b><br>올림픽공원역 4번 출구에서 도보 5분 · 07:00~23:00</p>
+          <p><b>물품보관함(유료) · 평화의광장 안내센터</b><br>몽촌토성역 쪽 · 09:00~19:00(12~13시 휴게) · 02-2180-3564~5<span class="am-warn">안내센터 운영시간에만 이용 가능. 19시 이후 끝나는 공연은 당일에 못 찾을 수 있어요.</span></p>
+          <p><b>지하철역 물품보관함</b><br>올림픽공원역 5호선: 1·2번 출구 주변 지하 1층<br>올림픽공원역 9호선: 3번 출입구 상가 주변<br>몽촌토성역 8호선: 지하 1층 1~5번 출구 방면 편의점 주변<br>한성백제역 9호선: 2번 출입구 방향 복도<br><span class="sim-note">요금·운영시간·빈 칸 정보는 자료에 없어요.</span></p>
+          <p class="sim-note">출처: 올림픽공원 홈페이지 편의시설 안내(2026-11-28 확인), 서울교통공사 물품보관함 위치정보(15044234, 2026-09-30 기준). 자동 갱신되지 않습니다.</p>
+        </details>
       </div>
 
       <!-- 탭 2 -->
@@ -846,8 +901,8 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
           <span class="pill">일반 안내</span>
         </div>
 
-        <div class="live-box"><b>지금 밖 날씨 (기상청 초단기실황)</b><div id="wx-line">확인 중…</div></div>
-          <div class="live-box"><b>지하철 실시간 도착 (서울시)</b>
+        <div class="live-box" id="wx-box" hidden><b>지금 밖 날씨 (기상청 초단기실황)</b><div id="wx-line">확인 중…</div></div>
+          <div class="live-box" id="sub-box" hidden><b>지하철 실시간 도착 (서울시)</b>
             <div class="seg wide" id="sub-st" role="group" aria-label="도착 정보를 볼 역"><button type="button" data-s="올림픽공원" class="active">올림픽공원</button><button type="button" data-s="몽촌토성">몽촌토성</button><button type="button" data-s="한성백제">한성백제</button></div>
             <div id="sub-list" aria-live="polite">역을 누르면 불러옵니다</div>
             <button type="button" id="sub-refresh" class="btn btn-glass btn-small">새로고침</button></div>
@@ -1085,11 +1140,12 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
       function updateEventCard() {
         const ev = EVENT_BY_ID.get(state.eventKey);
         document.getElementById('btn-open-booking').hidden = !ev;
+        document.getElementById('event-card').classList.toggle('empty', !ev);
         ['event-poster', 'event-status', 'event-date'].forEach(i => { document.getElementById(i).style.display = ev ? '' : 'none'; });
         if (!ev) {
           const last = REAL_EVENTS.reduce((m, e) => e.d > m ? e.d : m, '');
           document.getElementById('event-title').textContent = '예정 공연 정보가 없습니다';
-          document.getElementById('event-note').textContent = '내장한 공연 데이터는 ' + fmtDate(last) + ' 공연까지입니다. 지난 공연은 달력에서 볼 수 있습니다.';
+          document.getElementById('event-note').textContent = '공연 정보는 ' + fmtDate(last) + '까지 있습니다.';
           const nn = document.getElementById('nav-event-name'); if (nn) nn.textContent = '지난 공연 보기';
           return;
         }
@@ -1620,13 +1676,23 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
         grp.position.set(Math.cos(a) * 20.4, 0, Math.sin(a) * 20.4); grp.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)) + Math.PI;
         scene.add(grp); facility.indoor.push(grp);
       });
-      // 스탠딩 구역(가정): 무대(북쪽) 앞 아레나 바닥을 앞·뒤 2구역으로 나눈다. 실제 스탠딩 배치도는 공개 자료에 없다.
+      // 스탠딩 구역(가정): 무대 형태에 맞춰 아레나 바닥을 다시 나눈다. 실제 스탠딩 배치도는 공개 자료에 없다.
       const standingGroup = new THREE.Group();
-      [['스탠딩 A', -9, 0, 0x6366f1], ['스탠딩 B', 0.6, 9.6, 0x8b5cf6]].forEach(([nm, z0, z1, col]) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(22, z1 - z0), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
-        m.rotation.x = -Math.PI / 2; m.position.set(0, 0.06, (z0 + z1) / 2); standingGroup.add(m);
-        const sp = makeLabelSprite(nm); sp.scale.set(5, 2.5, 1); sp.position.set(0, 1.2, (z0 + z1) / 2); standingGroup.add(sp);
-      });
+      function buildStanding(type) {
+        while (standingGroup.children.length) standingGroup.remove(standingGroup.children[0]);
+        const add = (nm, geo, col, x, z, lx, lz) => {
+          const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+          m.rotation.x = -Math.PI / 2; m.position.set(x, 0.06, z); standingGroup.add(m);
+          const sp = makeLabelSprite(nm); sp.scale.set(5, 2.5, 1); sp.position.set(lx, 1.2, lz); standingGroup.add(sp);
+        };
+        const box = (nm, x0, x1, z0, z1, col) => add(nm, new THREE.PlaneGeometry(x1 - x0, z1 - z0), col, (x0 + x1) / 2, (z0 + z1) / 2, (x0 + x1) / 2, (z0 + z1) / 2);
+        if (type === 'center360') { // 원형 무대 둘레를 4구역으로
+          ['A', 'B', 'C', 'D'].forEach((k, i) => { const mid = Math.PI / 4 + i * Math.PI / 2; add('스탠딩 ' + k, new THREE.RingGeometry(8.8, 15, 24, 1, mid - Math.PI / 4 + 0.05, Math.PI / 2 - 0.1), i % 2 ? 0x8b5cf6 : 0x6366f1, 0, 0, Math.cos(mid) * 11.9, -Math.sin(mid) * 11.9); });
+        } else if (type === 'thrust') { // 돌출 통로 좌우와 T자 무대 뒤
+          box('스탠딩 A', -11, -2.6, -9, -0.4, 0x6366f1); box('스탠딩 B', 2.6, 11, -9, -0.4, 0x8b5cf6); box('스탠딩 C', -11, 11, 4.8, 11, 0x6366f1);
+        } else { box('스탠딩 A', -11, 11, -9, 0, 0x6366f1); box('스탠딩 B', -11, 11, 0.6, 9.6, 0x8b5cf6); }
+      }
+      buildStanding(state.stageType);
       scene.add(standingGroup);
       // 화장실 픽토그램(파란 판 + 흰 사람 모양). 남·여는 색이 아니라 모양(바지/치마)으로 구분한다.
       function makeRestroomSign(kind) {
@@ -1924,7 +1990,7 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
           updateSeatAnalysisUI(); }));
 
         function setStageType(type) {
-          state.stageType = type; buildStage(type);
+          state.stageType = type; buildStage(type); buildStanding(type);
           document.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('active', b.dataset.stage === type));
           updateSeatAnalysisUI();
         }
@@ -2424,14 +2490,16 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
               short = (w.wet ? '☔ 밖에 ' + w.sky + t + ' · 우산' : '밖에 비·눈 없음' + t) + ' (' + hm + ')'; cls = w.wet ? ' warn' : ' ok';
               line = short.replace(/ \([\d:]+\)$/, '') + ' · ' + w.at + ' 관측' + (w.wet && w.rain1h ? ' · 1시간 강수 ' + w.rain1h + 'mm' : '') + ' · 공원 부근 5km 격자 값이라 실제와 다를 수 있어요';
             } else line = '관측 값이 오래되어 표시하지 않습니다 (' + w.at + ')'; }
-          document.querySelectorAll('.wx-pill').forEach(e => { e.textContent = short; e.className = 'pill wx-pill' + cls; });
+          document.querySelectorAll('.wx-pill').forEach(e => { e.textContent = short; e.className = 'pill wx-pill' + cls; e.hidden = !cls; });
+          document.getElementById('wx-box').hidden = !cls;
           document.getElementById('wx-line').textContent = line;
         }
         wxRefresh(); setInterval(wxRefresh, 300000);
-        { let st = '올림픽공원', seq = 0; const list = document.getElementById('sub-list');
+        { let st = '올림픽공원', seq = 0, loadedOnce = false; const list = document.getElementById('sub-list');
           const say = t => { const d = document.createElement('div'); d.textContent = t; list.appendChild(d); };
           const load = async () => { const my = ++seq; list.textContent = '불러오는 중…';
             const d = await apiGet('api/subway?station=' + encodeURIComponent(st)); if (my !== seq) return; list.textContent = '';
+            document.getElementById('sub-box').hidden = !d.ok && !loadedOnce; if (d.ok) loadedOnce = true;
             if (!d.ok) return say('지금은 도착 정보를 가져올 수 없어요 (' + d.reason + ')');
             d.rows.slice(0, 8).forEach(r => say(r.line + ' ' + r.dir + ' · ' + r.to + ' · ' + r.msg));
             say('서울시 자료 수신 ' + d.rows[0].at + ' 기준 · 실제 도착과 차이가 날 수 있어요'); };
@@ -3346,6 +3414,18 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
       };
     })();
 
+  </script>
+<script>
+  // 옆 패널 여닫기. 닫힌 상태가 기본이고 새로고침하면 다시 닫힌다.
+  (() => {
+    const t = document.getElementById('side-toggle');
+    const set = on => { document.body.classList.toggle('side-open', on); t.setAttribute('aria-expanded', String(on)); t.textContent = on ? '메뉴 닫기' : '좌석·주차 메뉴'; window.dispatchEvent(new Event('resize')); };
+    t.addEventListener('click', () => set(!document.body.classList.contains('side-open')));
+    ['side-close', 'side-back'].forEach(id => document.getElementById(id).addEventListener('click', () => set(false)));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.modal.open')) set(false); });
+    // 좁은 화면에서는 3D를 보여 줘야 하는 버튼을 누르면 닫는다
+    document.addEventListener('click', e => { if (innerWidth <= 1100 && e.target.closest('#btn-cta-pov, #vp-pov')) set(false); });
+  })();
   </script>
 </body>
 </html>
