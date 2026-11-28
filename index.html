@@ -557,6 +557,11 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
   #side-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: inherit; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) { .layout > aside.col { transition: none !important; } }
+/* 3D 위 저장 버튼 */
+.chip-save { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; font: 700 12px/1.3 inherit; font-family: inherit; cursor: pointer; pointer-events: auto; }
+.chip-save.on { background: transparent; color: var(--accent); }
+.chip-save[hidden] { display: none; }
+#vsit-slot canvas { width: 100%; height: auto; }
 /* 이용 단계 갈래 */
 #mode-bar { display: flex; flex-direction: column; gap: 8px; }
 #mode-seg button { flex: 1; padding: 8px 4px; font-size: 13px; }
@@ -649,6 +654,14 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
       <p id="card-status" role="status"></p>
     </div>
   </div>
+  <div id="vsit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="vsit-title">
+    <div class="start-card" style="width:min(720px,94vw)">
+      <h2 id="vsit-title">앉아 볼 좌석을 골라 주세요</h2>
+      <p>위에서 본 좌석도예요. 점을 누르면 그 자리에 앉아 봅니다.</p>
+      <div id="vsit-slot"></div>
+      <button type="button" id="vsit-close" class="btn btn-small">닫기</button>
+    </div>
+  </div>
   <main class="layout">
     <!-- 좌측: 3D + 타임라인 -->
     <section class="col">
@@ -665,7 +678,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           <button type="button" id="vh-stand" class="btn btn-primary btn-small hidden">← 일어나기 (조감도)</button>
           <div class="overlay tl">
             <div class="chip glass"><span class="live-dot" aria-hidden="true"></span><strong id="vh-mode" style="font-size:13px">전체 조감도</strong></div>
-            <div class="chip glass seat-chip"><span class="sub">선택한 좌석</span><span class="line"><strong id="vh-seat">좌석을 눌러 선택하세요</strong></span><span class="pill wx-pill" hidden>밖 날씨 확인 중…</span></div>
+            <div class="chip glass seat-chip"><span class="sub">선택한 좌석</span><span class="line"><strong id="vh-seat">좌석을 눌러 선택하세요</strong></span><button type="button" class="chip-save" data-save="vp-save" hidden>내 좌석으로 저장</button><span class="pill wx-pill" hidden>밖 날씨 확인 중…</span></div>
           </div>
           <div class="overlay tr">
             <div class="legend glass"><b>출입구 혼잡도 (예시)</b><span class="lg"><i class="dot ok"></i>여유</span><span class="lg"><i class="dot warn"></i>보통</span><span class="lg"><i class="dot bad"></i>혼잡</span></div>
@@ -709,7 +722,8 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
               <span id="hud-seat-tag" class="pill info">바깥 스탠드 · 정면</span>
             </span>
             <span class="pill wx-pill" hidden>밖 날씨 확인 중…</span>
-          </div>
+              <button type="button" class="chip-save" data-save="btn-save-seat" hidden>내 좌석으로 저장</button>
+            </div>
         </div>
 
         <div class="overlay tr">
@@ -2972,7 +2986,17 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           { const sc0 = Math.max(0, Math.min(100, Math.round(100 - 1.1 * Math.max(0, dist - 5) - 0.35 * ang))); set('vs-score', sc0 + '점'); }
           set('vs-dist', dist.toFixed(1) + ' m'); set('vs-angle', ang.toFixed(0) + '°'); set('vs-height', ((s.y - V3.stage.y) >= 0 ? '+' : '') + (s.y - V3.stage.y).toFixed(1) + ' m'); set('vs-gate', g ? g.n + ' · ' + gd.toFixed(0) + ' m' : '—');
         }
-        function v3Pov(on) { V3.pov = on && !!V3.sel; (V3.gates || []).forEach(g => { g.door.visible = !V3.pov; }); V3.look = [0, V3.pov ? -0.16 : 0]; (V3.labels || []).forEach(s => { s.visible = !V3.pov; }); if (V3.pov && innerWidth < 1100) { const el = document.getElementById('venue-layer'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } document.getElementById('venue-3d-note').style.display = V3.pov ? 'none' : ''; if (V3.marker) V3.marker.visible = !V3.pov; if (V3.pin) V3.pin.visible = !V3.pov; (V3.routeObjs || []).forEach(o => { o.visible = !V3.pov; }); if (document.body.classList.contains('vmode')) { document.getElementById('btn-view-overview').classList.toggle('active', !V3.pov); document.getElementById('btn-view-pov').classList.toggle('active', V3.pov); } document.getElementById('vh-mode').textContent = V3.pov ? '1인칭 좌석 시야 · 드래그로 시선 이동' : '전체 조감도'; document.getElementById('vh-sit').textContent = V3.pov ? '조감도로' : '좌석 시야'; if (V3.screen) V3.screen.visible = V3.pov; document.getElementById('vh-stand').classList.toggle('hidden', !V3.pov); v3DrawRoute(); document.querySelectorAll('#venue-layer .overlay.tr, #venue-layer .overlay.bl').forEach(o => o.classList.toggle('hidden', V3.pov)); document.getElementById('vp-pov').classList.toggle('active', V3.pov); document.getElementById('venue-3d-info').textContent = V3.pov ? '끌면 시선이 돌아갑니다. 시야는 무대 중심을 향한 단순 계산이며 가림(앞사람·구조물)은 반영하지 않았습니다.' : '좌석 점·구역을 누르면 정보가 나옵니다. 끌면 회전, 두 손가락·휠로 확대합니다.'; }
+        // 좌석 없이 1인칭을 누르면 좌석도를 창으로 띄운다(패널의 좌석도를 잠시 옮겨 쓴다)
+        let vsitHome = null;
+        function v3AskSeat() {
+          const cv = document.getElementById('vp-map'); if (!vsitHome) { vsitHome = document.createComment('vp-map'); cv.parentNode.insertBefore(vsitHome, cv); }
+          cv.classList.remove('big'); document.getElementById('vsit-slot').appendChild(cv); v3Map(); document.getElementById('vsit-modal').classList.add('open');
+        }
+        function v3AskDone() { if (!vsitHome) return; const cv = document.getElementById('vp-map'); vsitHome.parentNode.replaceChild(cv, vsitHome); vsitHome = null; document.getElementById('vsit-modal').classList.remove('open'); }
+        document.getElementById('vsit-close').addEventListener('click', v3AskDone);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') v3AskDone(); });
+        document.getElementById('vp-map').addEventListener('click', () => setTimeout(() => { if (vsitHome && V3.sel) { v3AskDone(); v3Pov(true); } }, 0));
+        function v3Pov(on) { if (on && !V3.sel) { v3AskSeat(); return; } V3.pov = on && !!V3.sel; (V3.gates || []).forEach(g => { g.door.visible = !V3.pov; }); V3.look = [0, V3.pov ? -0.16 : 0]; (V3.labels || []).forEach(s => { s.visible = !V3.pov; }); if (V3.pov && innerWidth < 1100) { const el = document.getElementById('venue-layer'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } document.getElementById('venue-3d-note').style.display = V3.pov ? 'none' : ''; if (V3.marker) V3.marker.visible = !V3.pov; if (V3.pin) V3.pin.visible = !V3.pov; (V3.routeObjs || []).forEach(o => { o.visible = !V3.pov; }); if (document.body.classList.contains('vmode')) { document.getElementById('btn-view-overview').classList.toggle('active', !V3.pov); document.getElementById('btn-view-pov').classList.toggle('active', V3.pov); } document.getElementById('vh-mode').textContent = V3.pov ? '1인칭 좌석 시야 · 드래그로 시선 이동' : '전체 조감도'; document.getElementById('vh-sit').textContent = V3.pov ? '조감도로' : '좌석 시야'; if (V3.screen) V3.screen.visible = V3.pov; document.getElementById('vh-stand').classList.toggle('hidden', !V3.pov); v3DrawRoute(); document.querySelectorAll('#venue-layer .overlay.tr, #venue-layer .overlay.bl').forEach(o => o.classList.toggle('hidden', V3.pov)); document.getElementById('vp-pov').classList.toggle('active', V3.pov); document.getElementById('venue-3d-info').textContent = V3.pov ? '끌면 시선이 돌아갑니다. 시야는 무대 중심을 향한 단순 계산이며 가림(앞사람·구조물)은 반영하지 않았습니다.' : '좌석 점·구역을 누르면 정보가 나옵니다. 끌면 회전, 두 손가락·휠로 확대합니다.'; }
         (() => {
           const zs = document.getElementById('vp-zone'), rs = document.getElementById('vp-row'), ss = document.getElementById('vp-seat');
           const fill = (el, arr) => { el.innerHTML = ''; arr.forEach(x => { const o = document.createElement('option'); o.value = o.textContent = x; el.appendChild(o); }); };
@@ -2982,7 +3006,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           zs.onchange = () => { if (!V3.dir.length) { const z = V3.zoneList.find(q => q.label === zs.value); if (z) { v3Select(Object.assign({}, z)); } return; } fill(rs, uniq(V3.dir.filter(d => d.zone === zs.value).map(d => d.row))); rs.onchange(); };
           rs.onchange = () => { fill(ss, V3.dir.filter(d => d.zone === zs.value && d.row === rs.value).map(d => d.no)); pick(); };
           ss.onchange = pick;
-          document.getElementById('vp-pov').addEventListener('click', () => { if (!V3.sel) { document.getElementById('venue-sel').textContent = document.getElementById('vh-tip').textContent = '먼저 좌석이나 구역을 누르거나 고르세요.'; return; } v3Pov(!V3.pov); });
+          document.getElementById('vp-pov').addEventListener('click', () => { if (!V3.sel) { v3AskSeat(); return; } v3Pov(!V3.pov); });
           document.getElementById('vp-top').addEventListener('click', () => v3Pov(false));
         })();
         // 옆 좌석 이동(◀ ▶ 같은 열, ▲ ▼ 앞뒤 열)과 내 좌석 저장
@@ -3604,6 +3628,27 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
   </script>
 <script>
   document.addEventListener('click', e => { const b = e.target.closest('#venue-layer .grp button'); if (b && /출구|대피|화장실|휠체어/.test(b.textContent)) document.getElementById('vf-route').open = true; });
+  </script>
+<script>
+  // 3D 위 좌석 표시의 저장 버튼. 실제 저장은 기존 버튼이 하고, 글자만 따라간다.
+  (() => {
+    document.querySelectorAll('.chip-save').forEach(b => {
+      const src = document.getElementById(b.dataset.save), seat = document.getElementById(b.dataset.save === 'vp-save' ? 'vh-seat' : 'hud-selected-seat');
+      const sync = () => {
+        const picked = b.dataset.save === 'vp-save' ? !/골라|눌러/.test(seat.textContent) : !document.body.classList.contains('noseat');
+        b.hidden = !picked;
+        const t = src.textContent.trim(), saved = /저장됨/.test(t);
+        const label = saved ? '✓ 저장됨 · 눌러서 해제' : /교체/.test(t) ? '이 좌석으로 저장(교체)' : '내 좌석으로 저장';
+        if (b.textContent !== label) b.textContent = label;
+        b.classList.toggle('on', saved); b.setAttribute('aria-pressed', String(saved));
+      };
+      b.addEventListener('click', e => { e.stopPropagation(); src.click(); });
+      const mo = new MutationObserver(sync);
+      [src, seat].forEach(el => mo.observe(el, { childList: true, characterData: true, subtree: true }));
+      mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      sync();
+    });
+  })();
   </script>
 </body>
 </html>
