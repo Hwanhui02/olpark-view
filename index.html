@@ -567,7 +567,9 @@ body.noseat:not(.vmode) #panel-seat > :first-child::after { content: '3D에서 �
 .am-map [data-pin="1"] circle, .am-map [data-pin="2"] circle { fill: #e8710a; }
 .am-map [data-pin].on circle { stroke: #ffd60a; stroke-width: 9; }
 .am-hit { background: var(--accent-soft); border-radius: 8px; padding-left: 8px !important; padding-right: 8px !important; }
-#vp-top-acts > * { flex: 1; text-align: center; word-break: keep-all; }
+#vp-ev-acts > * { flex: 1; text-align: center; word-break: keep-all; }
+#vp-eventcard .report-head { flex-wrap: wrap; gap: 8px; }
+#vp-book { text-decoration: none; }
 #venue-layer { background: var(--bg) !important; }
 /* 좌석 선택 창: 시야 보기와 저장을 나란히 */
 .pick-acts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -832,7 +834,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         </details>
         <div class="report">
           <div class="report-head"><h3>공연 일정 · 예매</h3><span class="pill info">기관 일정안내 2026-11-25 조회</span></div>
-          <div id="vp-cal" class="vcal"></div>
+          
           <div id="vp-events" class="rows"></div>
           <div class="act-row" style="margin-top:8px"><a id="vp-book" class="btn btn-primary btn-small" target="_blank" rel="noopener">예매처로 이동</a><a id="vp-sched" class="btn btn-glass btn-small" target="_blank" rel="noopener">기관 공연일정 전체</a></div>
           <p id="vp-events-note" class="ev-note" style="margin-top:6px"></p>
@@ -1063,6 +1065,23 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
   </div>
 
   <!-- 공연 달력 모달 -->
+  <div id="vcal-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="vcal-title">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><div class="eyebrow" id="vcal-eyebrow">공연 달력</div><h3 id="vcal-title"></h3></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" id="vcal-prev" class="close" aria-label="이전 달">‹</button>
+          <button type="button" id="vcal-next" class="close" aria-label="다음 달">›</button>
+          <button type="button" id="vcal-close" class="close" aria-label="닫기">✕</button>
+        </div>
+      </div>
+      <div id="vcal-summary" class="ev-note"></div>
+      <div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div id="vcal-grid" class="cal-grid"></div>
+      <div id="vcal-list" class="box" style="display:none"></div>
+      <p class="ev-note">기관 일정안내를 2026-11-25에 조회해 넣은 고정 자료입니다. 표시한 날은 공연 기간이며 기간 중 휴연일은 반영하지 않았습니다.</p>
+    </div>
+  </div>
   <div id="calendar-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cal-title">
     <div class="sheet">
       <div class="sheet-head">
@@ -2497,20 +2516,34 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         let vsimTimer = null, calMonth = null, calVenue = -1;
         function stopVsim() { clearInterval(vsimTimer); vsimTimer = null; document.getElementById('vp-sim-play').textContent = '▶ 재생'; }
         function parseRange(d) { const m = d.match(/(\d{4})-(\d\d)-(\d\d)(?:\s*~\s*(?:(\d{4})-)?(\d\d)-(\d\d))?/); if (!m) return null; const a = new Date(+m[1], m[2] - 1, +m[3]); return [a, m[5] ? new Date(+(m[4] || m[1]), m[5] - 1, +m[6]) : a]; }
+        let calDayV = 0;
         function renderVenueCal(i) {
-          const box = document.getElementById('vp-cal'); box.textContent = '';
-          const ev = (VENUE_EVENTS[i] || []).map(e => ({ e, r: parseRange(e.d) })).filter(x => x.r);
-          if (calVenue !== i) { calVenue = i; const f = ev.length ? ev[0].r[0] : new Date(); calMonth = new Date(f.getFullYear(), f.getMonth(), 1); }
-          const y = calMonth.getFullYear(), mo = calMonth.getMonth(), head = document.createElement('div'); head.className = 'vcal-head';
-          const nav = (t, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-glass btn-small'; b.textContent = t; b.setAttribute('aria-label', k < 0 ? '이전 달' : '다음 달'); b.addEventListener('click', () => { calMonth = new Date(y, mo + k, 1); renderVenueCal(i); }); return b; };
-          const title = document.createElement('b'); title.textContent = y + '년 ' + (mo + 1) + '월'; head.append(nav('‹', -1), title, nav('›', 1));
-          const grid = document.createElement('div'); grid.className = 'vcal-grid';
-          '일월화수목금토'.split('').forEach(w => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; grid.appendChild(s); });
-          for (let k = 0; k < new Date(y, mo, 1).getDay(); k++) grid.appendChild(document.createElement('span'));
-          for (let d = 1; d <= new Date(y, mo + 1, 0).getDate(); d++) { const day = new Date(y, mo, d), hit = ev.filter(x => day >= x.r[0] && day <= x.r[1]); const s = document.createElement('span'); s.textContent = d; if (hit.length) { s.className = 'on'; s.title = hit.map(x => x.e.t).join(', '); } grid.appendChild(s); }
-          const note = document.createElement('p'); note.className = 'ev-note'; note.textContent = '색칠한 날은 공연 기간입니다(기간 중 휴연일은 반영하지 않음).';
-          box.append(head, grid, note);
+          const $ = id => document.getElementById(id), ev = (VENUE_EVENTS[i] || []).map(e => ({ e, r: parseRange(e.d) })).filter(x => x.r);
+          if (calVenue !== i) { calVenue = i; calDayV = 0; const f = ev.length ? ev[0].r[0] : new Date(); calMonth = new Date(f.getFullYear(), f.getMonth(), 1); }
+          const y = calMonth.getFullYear(), mo = calMonth.getMonth(), first = new Date(y, mo, 1), last = new Date(y, mo + 1, 0);
+          $('vcal-eyebrow').textContent = '공연 달력 · ' + VENUES[i][0]; $('vcal-title').textContent = y + '년 ' + (mo + 1) + '월';
+          const grid = $('vcal-grid'); grid.innerHTML = '';
+          for (let k = 0; k < first.getDay(); k++) { const x = document.createElement('div'); x.className = 'cal-day off'; grid.appendChild(x); }
+          for (let d = 1; d <= last.getDate(); d++) {
+            const day = new Date(y, mo, d), list = ev.filter(x => day >= x.r[0] && day <= x.r[1]), wd = day.getDay();
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'cal-day' + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (list.length ? ' has' : '') + (d === calDayV ? ' on' : '');
+            const n = document.createElement('span'); n.className = 'n'; n.textContent = d; b.appendChild(n);
+            list.slice(0, 2).forEach(x => { const c = document.createElement('span'); c.className = 'chip2'; c.textContent = x.e.t; b.appendChild(c); });
+            if (list.length > 2) { const c = document.createElement('span'); c.className = 'more'; c.textContent = '+' + (list.length - 2) + '건'; b.appendChild(c); }
+            b.disabled = !list.length; if (list.length) b.addEventListener('click', () => { calDayV = d; renderVenueCal(i); }); grid.appendChild(b);
+          }
+          const month = ev.filter(x => x.r[1] >= first && x.r[0] <= last);
+          $('vcal-summary').textContent = month.length ? '이 달 공연 ' + month.length + '건 · 날짜를 누르면 공연 정보가 나옵니다.' : '이 달에 확인된 공연이 없습니다.';
+          const box = $('vcal-list'); box.innerHTML = ''; const sel = calDayV ? ev.filter(x => { const day = new Date(y, mo, calDayV); return day >= x.r[0] && day <= x.r[1]; }) : [];
+          box.style.display = sel.length ? 'block' : 'none';
+          sel.forEach(x => { const row = document.createElement('div'); row.style.cssText = 'padding:6px 0;line-height:1.55'; const t = document.createElement('b'); t.textContent = x.e.t; const d2 = document.createElement('div'); d2.textContent = x.e.d + (x.e.tm ? ' · ' + x.e.tm : ''); row.append(t, d2);
+            const links = [['상세 보기', EVT_BASE + x.e.seq]]; if (x.e.book) links.push(['예매처', x.e.book]); links.forEach(([lt, href], k) => { if (k) row.append(' · '); const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = lt; row.appendChild(a); }); box.appendChild(row); });
         }
+        { const $ = id => document.getElementById(id), step = k => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + k, 1); calDayV = 0; renderVenueCal(curVenue); };
+          $('vcal-prev').addEventListener('click', () => step(-1)); $('vcal-next').addEventListener('click', () => step(1));
+          $('vcal-close').addEventListener('click', () => $('vcal-modal').classList.remove('open'));
+          $('vcal-modal').addEventListener('click', e => { if (e.target.id === 'vcal-modal') $('vcal-modal').classList.remove('open'); });
+          document.addEventListener('keydown', e => { if (e.key === 'Escape') $('vcal-modal').classList.remove('open'); }); }
         document.getElementById('vp-sim-play').addEventListener('click', () => {
           if (vsimTimer) { stopVsim(); return; }
           document.getElementById('vp-sim-play').textContent = '■ 정지'; simStage = 0; renderVenueSim(curVenue);
@@ -3795,16 +3828,13 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
   // 다른 공연장 메뉴를 KSPO DOME과 같은 순서로: 공연 일정 → 예매·좌석도·저장 → 예시 시뮬레이션 → 탭 → 좌석
   (() => {
     const $ = id => document.getElementById(id), panel = $('venue-panel'), ev = $('vp-events').closest('.report'), sim = $('vp-sim'), tabs = $('vp-tabs');
-    const cal = $('vp-cal'), fold = document.createElement('details'); fold.className = 'vfold'; fold.id = 'vf-cal'; fold.innerHTML = '<summary>달력으로 보기</summary>';
-    cal.parentNode.insertBefore(fold, cal); fold.appendChild(cal); $('vp-events').after(fold); ev.id = 'vp-eventcard';
-    const row = document.createElement('div'); row.className = 'act-row'; row.id = 'vp-top-acts';
-    const mk = (id, text) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'btn btn-glass btn-small'; b.textContent = text; return b; };
-    const pickBtn = mk('vp-pickmap', '좌석도에서 고르기'), saveBtn = mk('vp-save-top', '내 좌석으로 저장');
-    row.append($('vp-book'), pickBtn, saveBtn);
-    pickBtn.addEventListener('click', () => $('vh-sit').click());
-    saveBtn.addEventListener('click', () => { if (!/골라|눌러/.test($('vh-seat').textContent)) $('vp-save').click(); else $('vh-sit').click(); });
-    new MutationObserver(() => { const t = $('vp-save').textContent; saveBtn.textContent = /저장됨/.test(t) ? '내 좌석 저장됨 · 해제' : '내 좌석으로 저장'; }).observe($('vp-save'), { childList: true, characterData: true, subtree: true });
-    [ev, row, sim, tabs].reverse().forEach(el => panel.prepend(el));
+    ev.id = 'vp-eventcard';
+    const open = document.createElement('button'); open.type = 'button'; open.id = 'vp-cal-open'; open.className = 'btn btn-glass btn-small'; open.textContent = '달력으로 보기'; open.style.marginLeft = 'auto';
+    open.addEventListener('click', () => $('vcal-modal').classList.add('open'));
+    ev.querySelector('.report-head').appendChild(open);
+    // 예매처로 이동 + 기관 공연일정 전체를 일정 칸 안에 나란히
+    const book = $('vp-book'), sched = $('vp-sched'), acts = sched.parentNode; acts.id = 'vp-ev-acts'; acts.insertBefore(book, sched);
+    [ev, sim, tabs].reverse().forEach(el => panel.prepend(el));
   })();
 
   // 편의시설 지도: 번호를 누르면 아래 설명을 강조한다
