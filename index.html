@@ -715,6 +715,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
               <button type="button" id="vh-gate" class="btn btn-primary btn-small" aria-pressed="false">출구 안내</button>
               <button type="button" id="vh-evac" class="btn btn-small btn-danger" aria-pressed="false">대피 안내</button>
               <button type="button" id="vh-wheel" class="btn btn-glass btn-small">휠체어석</button>
+              <button type="button" id="vh-fold" class="btn btn-glass btn-small" aria-pressed="false" hidden>좌석 접기</button>
               <button type="button" id="vh-sit" class="btn btn-glass btn-small">좌석 시야</button>
               <button type="button" id="vh-out" class="btn btn-glass btn-small" aria-label="축소">－</button>
               <button type="button" id="vh-in" class="btn btn-glass btn-small" aria-label="확대">＋</button>
@@ -2853,7 +2854,11 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
             v3Box(425 * sc, 1.0, 82 * sc, (814 - ox) * sc, 0.5, (90 - oy) * sc, 0x9ca3af);       // 무대
             v3Label('무대', (814 - ox) * sc, 3, (90 - oy) * sc, 4);
             [['가구역', 315], ['나구역', 815], ['다구역', 1317]].forEach(([n, x]) => v3Label(n, (x - ox) * sc, 3.2, (190 - oy) * sc, 3.5));
-            [['GATE 1', 432], ['GATE 2', 1200]].forEach(([n, x]) => v3Gate(n, (x - ox) * sc, (800 - oy) * sc, 3.5));
+            { const Zr = y => (y - oy) * sc, rows = [[278, 0.0], [323, 0.0]].concat(ys.map((y, i) => [y, 0.2 + i * 0.18]));
+              rows.forEach(([py, h], i) => { if (h <= 0) return; const w = 1560 * sc, top = h + 0.0, mid = (814 - ox) * sc; v3Box(w, top, 45 * sc, mid, top / 2, Zr(py) + 0.05, 0x221b17); v3Box(w, 0.04, 0.05, mid, top + 0.01, Zr(py) - 22 * sc + 0.07, i % 2 ? 0x8a2f24 : 0x6b5426); });
+              [[432, 'a'], [1200, 'b']].forEach(([x]) => { ys.forEach((py, i) => { for (let k = 0; k < 2; k++) { const h = 0.2 + i * 0.18 - 0.09 + k * 0.09; v3Box(62 * sc, 0.05, 20 * sc, (x - ox) * sc, h + 0.035, Zr(py) - 12 * sc + k * 20 * sc, 0x7b5a3c); } }); });
+              v3Box(1560 * sc, 1.28, 70 * sc, (814 - ox) * sc, 0.64, Zr(772), 0x1c1613); }
+            [['GATE 1', 432], ['GATE 2', 1200]].forEach(([n, x]) => { v3Gate(n, (x - ox) * sc, (782 - oy) * sc, 3.5, 1.29, 0x22c55e); V3.gates[V3.gates.length - 1].face = Math.PI; });
             V3.stage.set((814 - ox) * sc, 1, (90 - oy) * sc);
             [[(315 + 354 / 2 - ox) * sc, (733 - oy) * sc], [(1099 - ox) * sc, (733 - oy) * sc], [(1280 - ox) * sc, (733 - oy) * sc]].forEach(([x, z]) => v3Box(1.1, 0.6, 1.1, x, 1.5, z, 0x2563eb));
             return { cam: [0, 1, 1.5], d: 19, note: '도면에서 열·좌석 번호를 그대로 읽어 배치했습니다(가·나·다구역 합 ' + R.reduce((s, r) => s + r.n, 0) + '석 + 휠체어석 자리 표시, 기관 안내 237석). 좌석 크기·경사·무대 높이는 가정입니다.' };
@@ -2874,7 +2879,12 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
             // 2층: D·E·F 각 8열 (1~12 / 13~32 / 33~44)
             for (let r = 1; r <= 8; r++) { const py = 200 + 22 * 18.6 + 90 + (r - 1) * 19, h = 6 + (r - 1) * 0.45; add('D구역', r + '열', [[1, 12, 0]], XA, py, h); add('E구역', r + '열', [[13, 32, 0]], XB, py, h); add('F구역', r + '열', [[33, 44, 0]], XC, py, h); }
             v3Rows(R, sc, { A구역: 0xdc2626, B구역: 0x2563eb, C구역: 0xdc2626, D구역: 0x7c3aed, E구역: 0x0891b2, F구역: 0x7c3aed }, 24 * P, 0, P);
-            v3Box(430 * sc / 1.0, 1.2, 70 * sc, 0, 0.6, (-30) * sc, 0x9ca3af); v3Label('무대', 0, 3, -30 * sc, 4); V3.stage.set(0, 1.2, -30 * sc); v3Gate('2층 출입구 ①', -5.1, 19.8, 3.5, 6.8); v3Gate('2층 출입구 ②', 4.9, 19.8, 3.5, 6.8);
+            v3Box(430 * sc / 1.0, 1.2, 70 * sc, 0, 0.6, (-30) * sc, 0x9ca3af); v3Label('무대', 0, 3, -30 * sc, 4); V3.stage.set(0, 1.2, -30 * sc); // 출입구는 기관 360° VR의 GATE 번호와 자리(객석 양옆 벽·1층 뒤·2층 발코니 양옆)를 따른 근사. 무대에서 객석을 볼 때 3번이 오른쪽(-x)
+            [['GATE 3', -13.2, 11.2, 3.0, Math.PI / 2], ['GATE 6', 13.2, 11.2, 3.0, -Math.PI / 2], ['GATE 4', -5.4, 15.0, 4.25, Math.PI], ['GATE 5', 5.4, 15.0, 4.25, Math.PI], ['GATE 9', -13.2, 17.3, 7.3, Math.PI / 2], ['GATE 12', 13.2, 17.3, 7.3, -Math.PI / 2]].forEach(([n, x, z, y, face]) => { v3Gate(n, x, z, 4, y, 0x22c55e); const g = V3.gates[V3.gates.length - 1]; g.face = face; g.door.scale.setScalar(0.72); });
+            { const wood = 0x5b3722, rail = 0x7a4b2c;
+              v3Box(26.4, 1.05, 0.22, 0, 6.05, (200 + 22 * 18.6 + 40) * sc - 0.55, wood); v3Box(26.6, 0.12, 0.34, 0, 6.62, (200 + 22 * 18.6 + 40) * sc - 0.55, rail);   // 2층 발코니 난간
+              [-5.45, 5.45].forEach(x => { for (let k = 0; k < 12; k++) { const z = 5.2 + k * 0.78, h = 0.55 + k * 0.34; v3Box(0.16, h + 0.55, 0.8, x, (h + 0.55) / 2, z, wood); } });   // 가운데 블록 옆 낮은 벽
+              v3Box(15, 0.5, 2.2, 0, 0.25, 1.9, 0xb98552); }   // 무대 앞 마루
             v3Box(20, 0.3, 1, 0, 5.6, (200 + 22 * 18.6 + 40) * sc, 0xcbd5e1);                       // 2층 바닥 앞단(근사)
             [['A구역', 120, 6], ['B구역', 403, 6], ['C구역', 690, 6]].forEach(([n, x, h]) => v3Label('1층 ' + n, (x - ox) * sc, h + 3.5, 260 * sc, 4));
             [['D구역', 120], ['E구역', 403], ['F구역', 690]].forEach(([n, x]) => v3Label('2층 ' + n, (x - ox) * sc, 12, (200 + 22 * 18.6 + 130) * sc, 4));
@@ -2905,37 +2915,86 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
             V3.stage.set(((742 + 1240) / 2 - ox) * sc, 1.4, ((52 + 148) / 2 - oy) * sc);
             return { cam: [0, 0, 0], d: 80, note: '도면의 색 칸을 하나씩 찾아 위치와 개수를 옮겼습니다(' + D.seats.length.toLocaleString() + '점, 휠체어석 22 포함). A·E·F·G·H 구역은 도면의 열·좌석 번호 순서와 같고, 대각선 구역(B·D)과 2층 뒤쪽은 줄을 순서대로 센 번호라 인쇄된 번호와 다를 수 있습니다. 기관 안내(고정 2,432석, 이동식의자 포함)와 도면에서 센 수가 다릅니다. 좌석 크기·경사·2층 높이는 가정입니다.' };
           },
-          arena() { // 도면 1536×1470 px, 중심 (770,712), 1px ≈ 0.12m (가정)
+          arena() { // 구역 번호·방향은 좌석배치도(1536×1470 px, 중심 (770,712), 1px≈0.12m 가정), 구조(접이식 1층·계단·2층 통로·난간·출입구 방향)는 기관 360° VR을 따른 근사
             const sc = 0.12, cx = 770, cy = 712;
             const Z = { '01': [570, 822], '02': [549, 781], '03': [538, 729], '04': [538, 682], '05': [549, 633], '06': [568, 591], '07': [664, 537], '08': [720, 532], '09': [769, 531], '10': [821, 532], '11': [876, 537], '12': [966, 594], '13': [990, 636], '14': [1000, 687], '15': [1000, 735], '16': [989, 785], '17': [960, 828], '18': [874, 882], '19': [820, 887], '20': [769, 888], '21': [717, 888], '22': [664, 884],
               '23': [633, 1015], '24': [574, 984], '25': [514, 947], '26': [465, 903], '27': [437, 843], '28': [415, 772], '29': [435, 703], '30': [415, 633], '31': [422, 562], '32': [477, 513], '33': [529, 464], '34': [588, 435], '35': [638, 402], '36': [721, 431], '37': [804, 431], '38': [892, 408], '39': [954, 439], '40': [1017, 473], '41': [1057, 520], '42': [1111, 572], '43': [1120, 636], '44': [1086, 714], '45': [1114, 786], '46': [1106, 854], '47': [1057, 906], '48': [1007, 956], '49': [949, 987], '50': [877, 1010], '51': [905, 1010], 'VIP': [760, 998] };
             const colr = { '35': 0xc0334a, '38': 0xc0334a, '31': 0x1f8a8a, '27': 0x1f8a8a, '42': 0x1f8a8a, '46': 0x1f8a8a, '23': 0xe0540f, '50': 0xe0540f, '51': 0xe0540f };
-            const ang = k => Math.atan2(Z[k][1] - cy, Z[k][0] - cx), rad = k => Math.hypot(Z[k][0] - cx, Z[k][1] - cy);
-            const ring = (keys, dr, base) => {
-              const ks = keys.slice().sort((a, b) => ang(a) - ang(b));
-              ks.forEach((k, i) => {
-                const p = ks[(i + ks.length - 1) % ks.length], n = ks[(i + 1) % ks.length], d = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
-                const hw = Math.min(d(ang(k) - ang(p)), d(ang(n) - ang(k))) * 0.46, r = rad(k), a = ang(k), steps = 6;
-                for (let s = 0; s < steps; s++) {
-                  const r0 = (r - dr + 2 * dr * s / steps) * sc, r1 = (r - dr + 2 * dr * (s + 1) / steps) * sc, h = base + (s + 1) * (k === 'VIP' ? 0.25 : 0.55);
-                  const sh = new THREE.Shape(); sh.absarc(0, 0, r1, -a - hw, -a + hw, false); sh.absarc(0, 0, r0, -a + hw, -a - hw, true);
-                  const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false });
-                  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: colr[k] || (base > 3 ? 0xb4bcc8 : 0x9fa8b5) })); m.rotation.x = -Math.PI / 2; m.position.y = 0;
-                  V3.scene.add(m); m.userData.zone = { label: k + '구역', x: Math.cos(a) * r * sc, y: base + 3.3, z: Math.sin(a) * r * sc }; V3.zoneMeshes.push(m);
-                }
-                { const seats = [], rm = (r - dr + dr * (0.5)) ; for (let s2 = 0; s2 < steps; s2++) { const rs = (r - dr + 2 * dr * (s2 + 0.5) / steps) * sc, hh = base + (s2 + 1) * (k === 'VIP' ? 0.25 : 0.55) + 0.3, span = hw * 2 * 0.9, n = Math.max(2, Math.floor(span * rs / 0.6)); for (let q = 0; q < n; q++) { const aa = a - span / 2 + span * (q + 0.5) / n; const it = { x: Math.cos(aa) * rs, y: hh, z: Math.sin(aa) * rs, zone: k + '구역', row: (s2 + 1) + '열', no: q + 1, label: k + '구역 ' + (s2 + 1) + '열 ' + (q + 1) + '번 (구역 안 열·번호는 근사)' }; seats.push(it); V3.dir.push(it); } } v3Seats(seats, [0.42, 0.3, 0.4], colr[k] || (base > 3 ? 0x8f9bb0 : 0x7b88a0), k + '구역', null); }
-                const sp = v3Label(k, Math.cos(a) * r * sc, base + 4.2, Math.sin(a) * r * sc, 3.2);
-              });
+            const TAU = Math.PI * 2, wrap = a => ((a % TAU) + TAU) % TAU, ang = k => wrap(Math.atan2(Z[k][1] - cy, Z[k][0] - cx)), rad = k => Math.hypot(Z[k][0] - cx, Z[k][1] - cy) * sc;
+            const DECK = 3.9, LOW = 38 * sc, UP = 34 * sc, STEPS = 6, RISE = 0.55;
+            // 각도에 따라 값을 이어 주는 함수(구역 사이는 직선 보간)
+            const around = list => { const L = list.slice().sort((a, b) => a[0] - b[0]); return a => { a = wrap(a); let i = L.findIndex(p => p[0] > a); if (i < 0) i = 0; const q = L[i], p = L[(i + L.length - 1) % L.length], span = wrap(q[0] - p[0]) || TAU, t = wrap(a - p[0]) / span; return p[1] + (q[1] - p[1]) * t; }; };
+            const lowKeys = Object.keys(Z).filter(k => +k >= 1 && +k <= 22), upKeys = Object.keys(Z).filter(k => k === 'VIP' || (+k >= 23 && +k <= 51));
+            const deckIn = around(lowKeys.map(k => [ang(k), rad(k) + LOW + 0.25]));            // 2층 통로 안쪽 가장자리 = 1층 좌석 뒤
+            const upR = {}; upKeys.forEach(k => { upR[k] = Math.max(rad(k), deckIn(ang(k)) + 2.6 + UP); });
+            const upIn = around(upKeys.map(k => [ang(k), upR[k] - UP]));                         // 위층 좌석 앞선
+            const V = (a, r, y) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+            const add = m => { V3.scene.add(m); return m; };
+            // VR의 출입구 방향(도). 0°=12~17구역 쪽, 값이 커질수록 18~22구역 쪽
+            const GATES_VR = [['GATE E1', -42, 1], ['GATE S1', 42, 1], ['GATE W1', 130, 1], ['GATE N1', -129, 1], ['GATE E2', -20, 2], ['GATE E3', 21, 2], ['GATE S2', 63, 2], ['GATE S3', 108, 2], ['GATE W2', 156, 2], ['GATE W3', -155, 2], ['GATE N2', -107, 2], ['GATE N3', -63, 2]].map(([n, d, f]) => [n, wrap(d * Math.PI / 180), f]);
+            const nearGate = (a, r, f) => GATES_VR.some(g => g[2] === f && Math.abs(Math.atan2(Math.sin(a - g[1]), Math.cos(a - g[1]))) * r < 2.1);
+            V3.retract = []; V3.folded = false;
+            const wedge = (k, r, a0, a1, dr, base, color, lower) => {
+              const mid = (a0 + a1) / 2, grp = [];
+              for (let s = 0; s < STEPS; s++) {
+                const r0 = r - dr + 2 * dr * s / STEPS, r1 = r - dr + 2 * dr * (s + 1) / STEPS, h = base + (s + 1) * (k === 'VIP' ? 0.25 : RISE);
+                const sh = new THREE.Shape(); sh.absarc(0, 0, r1, -a1, -a0, false); sh.absarc(0, 0, r0, -a0, -a1, true);
+                const m = add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }), new THREE.MeshLambertMaterial({ color }))); m.rotation.x = -Math.PI / 2;
+                m.userData.zone = { label: k + '구역', x: Math.cos(mid) * r, y: base + 3.3, z: Math.sin(mid) * r }; V3.zoneMeshes.push(m); grp.push(m);
+              }
+              const seats = [];
+              for (let s = 0; s < STEPS; s++) {
+                const rs = r - dr + 2 * dr * (s + 0.5) / STEPS, hh = base + (s + 1) * (k === 'VIP' ? 0.25 : RISE) + 0.3, span = (a1 - a0) - 0.5 / rs, n = Math.max(2, Math.floor(span * rs / 0.6));
+                let no = 0; for (let q = 0; q < n; q++) { const aa = mid - span / 2 + span * (q + 0.5) / n; if (!lower && s < 3 && nearGate(aa, rs, 2)) continue; no++; const it = { x: Math.cos(aa) * rs, y: hh, z: Math.sin(aa) * rs, zone: k + '구역', row: (s + 1) + '열', no, label: k + '구역 ' + (s + 1) + '열 ' + no + '번 (구역 안 열·번호는 근사)' }; seats.push(it); V3.dir.push(it); }
+              }
+              if (seats.length) { v3Seats(seats, [0.42, 0.3, 0.4], colr[k] || (lower ? 0x7b88a0 : 0x8f9bb0), k + '구역', null); grp.push(V3.pick[V3.pick.length - 1].mesh); }
+              v3Label(k, Math.cos(mid) * r, base + 4.2, Math.sin(mid) * r, 3.2);
+              return grp;
             };
-            // extrude는 xy 평면에 그리므로 y를 뒤집어 z에 맞춘다
-            const fix = V3.scene.children.length;
-            ring(Object.keys(Z).filter(k => +k >= 1 && +k <= 22), 38, 0.3);
-            ring(Object.keys(Z).filter(k => k === 'VIP' || (+k >= 23 && +k <= 51)), 34, 5.5);
-            const floor = new THREE.Mesh(new THREE.CircleGeometry(170 * sc, 48), new THREE.MeshLambertMaterial({ color: 0xaeb5c0 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.05; V3.scene.add(floor);
-            const G = [['2-1 관람객 출입구', 225, 705], ['2-2 관람객 출입구', 305, 400], ['2-3 관람객 출입구', 770, 160], ['2-4 관람객 출입구', 1235, 405], ['2-5 관람객 출입구', 1315, 720], ['1-1 VIP/운영', 758, 1255], ['1-2 선수 진출입구', 350, 1100], ['1-3 선수 진출입구', 1165, 1115], ['1-4 체육단체', 230, 880], ['1-5 체육단체', 1303, 900]];
-            G.forEach(([n, x, y]) => v3Gate(n, (x - cx) * sc, (y - cy) * sc, 8, n[0] === '2' ? 5 : 0, n[0] === '2' ? 0xef4444 : 0x3b82f6));
+            // 1층: 네 면의 접이식 좌석. 구역 사이마다 계단 통로를 비운다. 모서리는 1층 출입구 자리
+            const sides = [[1, 6], [7, 11], [12, 17], [18, 22]], stairAt = [];
+            sides.forEach(([from, to]) => {
+              const ks = lowKeys.filter(k => +k >= from && +k <= to).sort((a, b) => +a - +b), as = ks.map(ang).map((a, i, A) => A[0] + Math.atan2(Math.sin(a - A[0]), Math.cos(a - A[0])));
+              const step = (as[as.length - 1] - as[0]) / (as.length - 1);
+              ks.forEach((k, i) => {
+                const e0 = i ? (as[i - 1] + as[i]) / 2 : as[i] - step / 2, e1 = i < ks.length - 1 ? (as[i] + as[i + 1]) / 2 : as[i] + step / 2, r = rad(k), gap = 0.62 / r;
+                const a0 = Math.min(e0, e1) + gap, a1 = Math.max(e0, e1) - gap;
+                const meshes = wedge(k, r, a0, a1, LOW, 0.3, colr[k] || 0x9fa8b5, true);
+                // 접었을 때: 좌석단이 뒤로 밀려 들어가 2층 아래에 층층이 쌓인다
+                const folded = new THREE.Group(), rb = r + LOW - 0.75, w = (a1 - a0) * rb;
+                for (let s = 0; s < STEPS; s++) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.34, 1.3), new THREE.MeshLambertMaterial({ color: s % 2 ? 0x6b7280 : 0x9ca3af })); b.position.y = 0.3 + s * 0.52; folded.add(b); }
+                const am = (a0 + a1) / 2; folded.position.set(Math.cos(am) * rb, 0, Math.sin(am) * rb); folded.rotation.y = Math.PI / 2 - am; folded.visible = false; add(folded);
+                V3.retract.push({ meshes, folded });
+                [e0, e1].forEach(e => { if (!stairAt.some(x => Math.abs(Math.atan2(Math.sin(x - e), Math.cos(x - e))) < 0.03)) stairAt.push(e); });
+              });
+            });
+            // 위층: 한 바퀴를 이어서 채운다(이웃 구역과의 중간까지)
+            const ups = upKeys.slice().sort((a, b) => ang(a) - ang(b));
+            ups.forEach((k, i) => {
+              const a = ang(k), prev = ang(ups[(i + ups.length - 1) % ups.length]), next = ang(ups[(i + 1) % ups.length]), a0 = a - wrap(a - prev) / 2 + 0.007, a1 = a + wrap(next - a) / 2 - 0.007;
+              wedge(k, upR[k], a0, a1, UP, DECK, colr[k] || 0xb4bcc8, false);
+            });
+            // 2층 통로 바닥과 그 아래 벽
+            const strip = (pa, pb, color) => { const pos = [], idx = []; for (let i = 0; i <= 144; i++) { const a = i / 144 * TAU, p = pa(a), q = pb(a); pos.push(p.x, p.y, p.z, q.x, q.y, q.z); if (i < 144) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }))); };
+            strip(a => V(a, deckIn(a), DECK), a => V(a, upIn(a) + 0.05, DECK), 0x8e96a4);
+            strip(a => V(a, deckIn(a), 0), a => V(a, deckIn(a), DECK - 0.5), 0xb9a99a);
+            strip(a => V(a, deckIn(a), DECK - 0.5), a => V(a, deckIn(a), DECK), 0xf1f2f5);
+            // 1층에서 2층으로 오르는 계단(좌석 구역 사이)
+            const stepGeo = new THREE.BoxGeometry(1, 1, 1), stairM = new THREE.MeshLambertMaterial({ color: 0x2b303b }), railM = new THREE.MeshLambertMaterial({ color: 0xe5e7eb }), nStep = 13;
+            const bar = (p, q, t, m) => { const d = new THREE.Vector3().subVectors(q, p), b = add(new THREE.Mesh(stepGeo, m)); b.position.copy(p).addScaledVector(d, 0.5); b.scale.set(t, t, d.length()); b.lookAt(q); return b; };
+            stairAt.forEach(a => { const top = deckIn(a), bottom = top - LOW * 2 - 0.2;
+              for (let s = 0; s < nStep; s++) { const r = bottom + (top - bottom) * (s + 0.5) / nStep, h = DECK * (s + 1) / nStep, b = add(new THREE.Mesh(stepGeo, stairM)); b.position.copy(V(a, r, h / 2)); b.scale.set((top - bottom) / nStep + 0.02, h, 1.05); b.rotation.y = -a; }
+              [-1, 1].forEach(sd => { const off = sd * 0.58 / top; bar(V(a + off, bottom, 1.0), V(a + off, top, DECK + 1.0), 0.07, railM); bar(V(a + off, bottom, 0), V(a + off, bottom, 1.0), 0.07, railM); });
+            });
+            // 2층 난간(계단이 닿는 곳은 비움)
+            const open = (a, r) => stairAt.some(x => Math.abs(Math.atan2(Math.sin(a - x), Math.cos(a - x))) * r < 0.65);
+            for (let i = 0; i < 180; i++) { const a = i / 180 * TAU, b = (i + 1) / 180 * TAU, ra = deckIn(a) + 0.12, rb = deckIn(b) + 0.12; if (open((a + b) / 2, ra)) continue;
+              bar(V(a, ra, DECK + 1.05), V(b, rb, DECK + 1.05), 0.09, railM); bar(V(a, ra, DECK + 0.55), V(b, rb, DECK + 0.55), 0.05, railM); if (i % 2 === 0) bar(V(a, ra, DECK), V(a, ra, DECK + 1.05), 0.06, railM); }
+            const floor = add(new THREE.Mesh(new THREE.CircleGeometry(150 * sc, 64), new THREE.MeshLambertMaterial({ color: 0x8d9098 }))); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.03;
+            // 출입구: 1층은 모서리 벽, 2층은 통로 뒤(위층 좌석 사이)
+            GATES_VR.forEach(([n, a, f]) => { const r = f === 1 ? deckIn(a) - 0.25 : upIn(a) - 0.35; v3Gate(n, Math.cos(a) * r, Math.sin(a) * r, 8, f === 1 ? 0.02 : DECK, f === 1 ? 0x3b82f6 : 0xef4444); V3.gates[V3.gates.length - 1].door.scale.setScalar(0.62); });
             V3.stage.set(0, 0.5, 0);
-            return { cam: [0, 2, 0], d: 52, note: '구역 번호와 위치·색은 도면 그대로이고, 크기(1픽셀≈0.12m)와 높이는 가정입니다. 구역별 좌석 수·열 번호는 도면에 없어 표시하지 않습니다(기관 안내 5,003석).' };
+            return { cam: [0, 2, 0], d: 52, note: '구역 번호·위치·색은 기관 좌석배치도, 1층 접이식 좌석·계단·2층 통로와 난간·출입구 이름과 방향은 기관 360° VR을 따랐습니다. 크기(1픽셀≈0.12m)·높이·좌석 수·열 번호는 가정입니다(기관 안내 5,003석).' };
           }
         };
         function v3Init() {
@@ -2969,7 +3028,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         function v3Click(e) {
           const r = V3.renderer.domElement.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), rc = new THREE.Raycaster();
           rc.setFromCamera(v, V3.camera);
-          const hit = rc.intersectObjects(V3.pick.map(p => p.mesh).concat(V3.zoneMeshes))[0];
+          const hit = rc.intersectObjects(V3.pick.map(p => p.mesh).concat(V3.zoneMeshes).filter(m => m.visible))[0];
           let seat = null;
           if (hit && !hit.object.userData.zone) { const p = V3.pick.find(q => q.mesh === hit.object), s = p.list[hit.instanceId]; seat = Object.assign({}, s, { label: s.label || p.name }); }
           if (!seat) { // 의자가 작아 빗나가면 화면에서 가장 가까운 좌석(18px 안)
@@ -3032,7 +3091,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         document.getElementById('vsit-close').addEventListener('click', v3AskDone);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') v3AskDone(); });
         document.getElementById('vp-map').addEventListener('click', () => setTimeout(() => { if (vsitHome) syncVsit(); }, 0));
-        function v3Pov(on) { if (on && !V3.sel) { v3AskSeat(); return; } V3.pov = on && !!V3.sel; (V3.gates || []).forEach(g => { g.door.visible = !V3.pov; }); V3.look = [0, V3.pov ? -0.16 : 0]; (V3.labels || []).forEach(s => { s.visible = !V3.pov; }); if (V3.pov && innerWidth < 1100) { const el = document.getElementById('venue-layer'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } document.getElementById('venue-3d-note').style.display = V3.pov ? 'none' : ''; if (V3.marker) V3.marker.visible = !V3.pov; if (V3.pin) V3.pin.visible = !V3.pov; (V3.routeObjs || []).forEach(o => { o.visible = !V3.pov; }); if (document.body.classList.contains('vmode')) { document.getElementById('btn-view-overview').classList.toggle('active', !V3.pov); document.getElementById('btn-view-pov').classList.toggle('active', V3.pov); } document.getElementById('vh-mode').textContent = V3.pov ? '1인칭 좌석 시야 · 드래그로 시선 이동' : '전체 조감도'; document.getElementById('vh-sit').textContent = V3.pov ? '조감도로' : '좌석 시야'; if (V3.screen) V3.screen.visible = V3.pov; document.getElementById('vh-stand').classList.toggle('hidden', !V3.pov); v3DrawRoute(); document.querySelectorAll('#venue-layer .overlay.tr, #venue-layer .overlay.bl').forEach(o => o.classList.toggle('hidden', V3.pov)); document.getElementById('vp-pov').classList.toggle('active', V3.pov); document.getElementById('venue-3d-info').textContent = V3.pov ? '끌면 시선이 돌아갑니다. 시야는 무대 중심을 향한 단순 계산이며 가림(앞사람·구조물)은 반영하지 않았습니다.' : '좌석 점·구역을 누르면 정보가 나옵니다. 끌면 회전, 두 손가락·휠로 확대합니다.'; }
+        function v3Pov(on) { if (on && !V3.sel) { v3AskSeat(); return; } if (on && V3.folded && V3.sel.y < 4.2) v3Fold(false); V3.pov = on && !!V3.sel; (V3.gates || []).forEach(g => { g.door.visible = !V3.pov; }); V3.look = [0, V3.pov ? -0.16 : 0]; (V3.labels || []).forEach(s => { s.visible = !V3.pov; }); if (V3.pov && innerWidth < 1100) { const el = document.getElementById('venue-layer'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } document.getElementById('venue-3d-note').style.display = V3.pov ? 'none' : ''; if (V3.marker) V3.marker.visible = !V3.pov; if (V3.pin) V3.pin.visible = !V3.pov; (V3.routeObjs || []).forEach(o => { o.visible = !V3.pov; }); if (document.body.classList.contains('vmode')) { document.getElementById('btn-view-overview').classList.toggle('active', !V3.pov); document.getElementById('btn-view-pov').classList.toggle('active', V3.pov); } document.getElementById('vh-mode').textContent = V3.pov ? '1인칭 좌석 시야 · 드래그로 시선 이동' : '전체 조감도'; document.getElementById('vh-sit').textContent = V3.pov ? '조감도로' : '좌석 시야'; if (V3.screen) V3.screen.visible = V3.pov; document.getElementById('vh-stand').classList.toggle('hidden', !V3.pov); v3DrawRoute(); document.querySelectorAll('#venue-layer .overlay.tr, #venue-layer .overlay.bl').forEach(o => o.classList.toggle('hidden', V3.pov)); document.getElementById('vp-pov').classList.toggle('active', V3.pov); document.getElementById('venue-3d-info').textContent = V3.pov ? '끌면 시선이 돌아갑니다. 시야는 무대 중심을 향한 단순 계산이며 가림(앞사람·구조물)은 반영하지 않았습니다.' : '좌석 점·구역을 누르면 정보가 나옵니다. 끌면 회전, 두 손가락·휠로 확대합니다.'; }
         (() => {
           const zs = document.getElementById('vp-zone'), rs = document.getElementById('vp-row'), ss = document.getElementById('vp-seat');
           const fill = (el, arr) => { el.innerHTML = ''; arr.forEach(x => { const o = document.createElement('option'); o.value = o.textContent = x; el.appendChild(o); }); };
@@ -3081,7 +3140,8 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         // ==== 공연장 길찾기: 좌석 줄을 따라 빈 통로로 나온 뒤, 좌석을 피해 격자에서 가장 짧은 길을 찾는다 ====
         //  · 통로 자료는 없다. 도면에서 옮긴 좌석 배치의 빈 곳을 통로로 본 추정 경로다. 계단·벽·난간은 반영하지 못한다.
         function v3ExitGates(s) {
-          if (V3.idx === 0) return V3.gates.filter(g => g.n.includes('관람객'));
+          if (V3.idx === 0) { const up = s.y > 4.2; return V3.gates.filter(g => (g.y > 1) === up); }
+          if (V3.idx === 2) { const up = s.y > 5.6; return V3.gates.filter(g => (g.y > 7) === up); }
           if (V3.idx === 1) { const up = s.y > 2.0; return V3.gates.filter(g => g.n.startsWith('2F') === up); }
           return V3.gates;
         }
@@ -3180,7 +3240,7 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           const f = near.map(n => n.g.n + ' (약 ' + n.d.toFixed(0) + 'm)');
           tip.textContent = V3.route === 'evac' ? '대피: ' + f[0] + (f[1] ? ' · 막혔으면 ' + f[1] : '') + ' · 현장 안내요원 우선' : V3.route === 'gate' ? '출입구까지: ' + f[0] + ' · 추정 경로' : '건물 안 화장실 위치 자료가 없어 가까운 출입구까지만 안내: ' + f[0] + ' · ' + document.getElementById('vp-rest').textContent.split('. ')[0];
         }
-        const v3FloorOf = y => V3.idx === 3 ? 1 : y > (V3.idx === 1 ? 2.0 : 5) ? 2 : 1;
+        const v3FloorOf = y => V3.idx === 3 ? 1 : y > (V3.idx === 1 ? 2.0 : V3.idx === 0 ? 4.2 : 5.6) ? 2 : 1;
         function v3Floor(f) {
           V3.floor = f; const bg = v3col(DARK ? 0x161a22 : 0xe6e8ee);
           V3.pick.forEach(p => { p.list.forEach((s, i) => { const c = p.mesh.userData.base[i]; p.mesh.setColorAt(i, f && v3FloorOf(s.y) !== f ? c.clone().lerp(bg, 0.86) : c); }); if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; });
@@ -3200,6 +3260,12 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
         vhOn('vh-top', () => { v3Pov(false); V3.orbit.ph = V3.orbit.ph < 0.3 ? V3.home.ph : 0.16; });
         vhOn('vh-in', () => { V3.orbit.d = Math.max(8, V3.orbit.d * 0.83); }); vhOn('vh-out', () => { V3.orbit.d = Math.min(180, V3.orbit.d * 1.2); });
         vhOn('vh-sit', () => document.getElementById('vp-pov').click());
+        // 라이브 아레나 1층 접이식 좌석: 접으면 의자는 숨기고 2층 아래로 밀어 넣은 좌석단을 보여 준다
+        function v3Fold(on) {
+          V3.folded = !!on; (V3.retract || []).forEach(r => { r.meshes.forEach(m => { m.visible = !on; }); r.folded.visible = !!on; });
+          const b = document.getElementById('vh-fold'); b.textContent = on ? '좌석 펼치기' : '좌석 접기'; b.setAttribute('aria-pressed', String(!!on));
+        }
+        vhOn('vh-fold', () => { v3Pov(false); v3Fold(!V3.folded); });
         vhOn('vh-reset', () => { V3.route = null; v3Pov(false); v3Floor(0); V3.orbit.t.copy(V3.center); if (V3.pin) V3.pin.visible = true; Object.assign(V3.orbit, { d: V3.home.d, th: V3.home.th, ph: V3.home.ph }); v3DrawRoute(); });
         vhOn('vh-wheel', () => { const w = V3.dir.find(d => d.row === '휠체어석'); if (w) v3Select(Object.assign({}, w)); });
         vhOn('vh-full', () => { document.getElementById('btn-fullscreen').click(); document.getElementById('vh-full').textContent = document.querySelector('.viewport').classList.contains('fs') ? '화면 닫기' : '전체 화면'; });
@@ -3216,7 +3282,9 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           let hull = half(pts).concat(half(pts.slice().reverse()));
           const cx = hull.reduce((s, p) => s + p[0], 0) / hull.length, cz = hull.reduce((s, p) => s + p[1], 0) / hull.length;
           if (i === 0) { const R = Math.max(...hull.map(p => Math.hypot(p[0] - cx, p[1] - cz))) + 1; hull = Array.from({ length: 48 }, (_, k) => [cx + Math.cos(k / 48 * Math.PI * 2) * R, cz + Math.sin(k / 48 * Math.PI * 2) * R]); }
-          const H = [13, 14, 10, 6][i], col = DARK ? { out: 0x0f1218, floor: 0x2a2f3c, wall: 0x343b4c, low: 0x232938, col: 0x4a5368, rim: 0x6b7690 } : { out: 0xcfd4de, floor: 0xa8957c, wall: 0xdfe3ec, low: 0xb9c0cf, col: 0x9aa4b8, rim: 0x7d879c };
+          const H = [13, 14, 10.5, 6][i], theme = i === 2 ? { out: 0x120d0b, floor: 0x4a2f20, wall: 0x4d2f1f, low: 0x33201a, col: 0x2a1911, rim: 0x7a5238 } : i === 3 ? { out: 0x08080a, floor: 0x241a14, wall: 0x141317, low: 0x1b1613, col: 0x26242b, rim: 0x3a3742 } : null, col = theme || (DARK ? { out: 0x0f1218, floor: 0x2a2f3c, wall: 0x343b4c, low: 0x232938, col: 0x4a5368, rim: 0x6b7690 } : { out: 0xcfd4de, floor: 0xa8957c, wall: 0xdfe3ec, low: 0xb9c0cf, col: 0x9aa4b8, rim: 0x7d879c });
+          if (theme) V3.scene.background = new THREE.Color(theme.out);
+          if (i === 3) { const p = []; for (let x = -9; x <= 9; x += 1.5) for (let z = -7; z <= 9; z += 1.5) p.push(x + ((z * 7) % 3) * 0.2, H - 0.3, z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); V3.scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe2a8, size: 0.16 }))); }   // 천장 조명
           const add = m => { V3.scene.add(m); return m; };
           const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: col.out }))); ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.12, cz);
           const shape = new THREE.Shape(hull.map(p => new THREE.Vector2(p[0], -p[1]))), floor = add(new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: col.floor, side: THREE.DoubleSide }))); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.05;
@@ -3231,12 +3299,13 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           line(hull.concat([hull[0]]).map(p => [p[0], H, p[1]]));
           for (let k = 0; k < 6; k++) { const p = hull[Math.floor(k * hull.length / 12)], q = hull[Math.floor(k * hull.length / 12 + hull.length / 2) % hull.length]; line([[p[0], H, p[1]], [cx, H + 2.2, cz], [q[0], H, q[1]]]); }
           // 객석 아래 계단식 바닥(올림픽홀은 전용 처리가 있다)
-          if (i !== 1) { const up = V3.pick.flatMap(p => p.list).filter(p => p.y > 1.1); if (up.length) { const g = 0.7, cells = [], xs = up.map(p => p.x), zs = up.map(p => p.z);
+          if (i === 2) { const up = V3.pick.flatMap(p => p.list).filter(p => p.y > 1.1); if (up.length) { const g = 0.7, cells = [], xs = up.map(p => p.x), zs = up.map(p => p.z);
               for (let x = Math.min(...xs) - 0.8; x <= Math.max(...xs) + 0.8; x += g) for (let z = Math.min(...zs) - 0.8; z <= Math.max(...zs) + 0.8; z += g) { let hit = null, best = 1.1 * 1.1; for (const p of up) { const d = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z); if (d < best) { best = d; hit = p; } } if (hit) cells.push([x, z, Math.max(0.2, hit.y - 0.42)]); }
               const mesh = add(new THREE.InstancedMesh(new THREE.BoxGeometry(g, 1, g), new THREE.MeshLambertMaterial({ color: col.low }), cells.length)), M = new THREE.Matrix4(); cells.forEach((c, k) => { M.makeScale(1, c[2], 1); M.setPosition(c[0], c[2] / 2, c[1]); mesh.setMatrixAt(k, M); }); } }
           // 무대 배경: 대형 스크린과 좌우 전광판(크기·모양은 가정). 객석 쪽(+z) 면만 그려서 무대 뒤에서 보는 조감도는 가리지 않는다.
           // 티켓링크 라이브 아레나는 무대 위치가 정해져 있지 않아 그리지 않는다.
-          if (i !== 0) { const k = i === 3 ? 0.45 : i === 2 ? 0.75 : 1, back = st.z - 3.2 * k, face = (w, h, x, y, z, c, ry) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.FrontSide }))); m.position.set(x, y, z); m.rotation.y = ry || 0; };
+          if (i === 2) [[-8.2, 3.6], [8.2, 3.6]].forEach(([x]) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.2, 0.7), mat(col.col))); m.position.set(x, 3.6, st.z + 1.6); });
+          if (i === 1) { const k = 1, back = st.z - 3.2 * k, face = (w, h, x, y, z, c, ry) => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.FrontSide }))); m.position.set(x, y, z); m.rotation.y = ry || 0; };
             face(13 * k, 5.4 * k, st.x, st.y + 3.4 * k, back, DARK ? 0x2c2f3a : 0x3a4056); [-1, 1].forEach(sd => face(3.4 * k, 4 * k, st.x + sd * 9 * k, st.y + 3.2 * k, back + 0.8 * k, 0x0a84ff, -sd * 0.28)); face(23.2 * k, 0.3, st.x, 7 * k, back + 0.9 * k, col.col); }
         }
         function v3Show(i, note) {
@@ -3247,12 +3316,14 @@ body.vmode [aria-label="무대 레이아웃"] { display: none !important; }
           { const seen = {}; V3.zoneMeshes.forEach(m => { const z = m.userData.zone; if (!seen[z.label]) { seen[z.label] = 1; V3.zoneList.push(z); } }); V3.zoneList.sort((a, b) => a.label.localeCompare(b.label, 'ko', { numeric: true })); }
           { const st = V3.stage, scr = new THREE.Mesh(new THREE.BoxGeometry(i === 0 ? 12 : i === 3 ? 5 : 8, i === 3 ? 2.2 : 3.6, 0.3), new THREE.MeshBasicMaterial({ color: 0x334e68 })); scr.position.set(st.x, st.y + (i === 3 ? 2.2 : 3.4), st.z - (i === 0 ? 0 : i === 3 ? 1.2 : 2.5)); scr.visible = false; V3.screen = scr; }
           v3Shell(i);
+          if (i !== 0) V3.retract = [];
+          { const b = document.getElementById('vh-fold'); b.hidden = i !== 0; b.textContent = '좌석 접기'; b.setAttribute('aria-pressed', 'false'); }
           { const pts = V3.all; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0; pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); ys += p.y; });
             const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ext = Math.max(x1 - x0, z1 - z0), circular = i === 0;
             V3.orbit.t.set(cx, pts.length ? ys / pts.length * 0.8 : 1, cz); { const asp = (V3.wrap.clientWidth || 900) / Math.max(1, V3.wrap.clientHeight || 600); V3.orbit.d = Math.max(14, ext * (circular ? 1.25 : 1.05)) * Math.max(1, 1.2 / asp); } V3.orbit.th = circular ? 0.2 : Math.PI + 0.25; V3.orbit.ph = circular ? 0.85 : 1.0; const lk = Math.max(0.35, Math.min(1, ext / 60)); (V3.labels || []).forEach(sp => sp.scale.multiplyScalar(lk)); } // 무대 쪽에서 객석을 정면으로 바라보는 시작 시점
           V3.home = { d: V3.orbit.d, th: V3.orbit.th, ph: V3.orbit.ph }; v3HudReset();
           v3Face(); v3Risers();
-          V3.gates.forEach(g => { g.door.rotation.y = Math.atan2(V3.orbit.t.x - g.x, V3.orbit.t.z - g.z); }); // 문이 객석 가운데를 향하게
+          V3.gates.forEach(g => { g.door.rotation.y = g.face !== undefined ? g.face : i === 1 ? Math.PI : Math.atan2(V3.orbit.t.x - g.x, V3.orbit.t.z - g.z); }); // 기본은 객석 가운데, 올림픽홀은 무대 쪽(기관 360° VR)
           V3.stageBase = V3.stage.clone(); V3.center = V3.orbit.t.clone(); { const xs = V3.all.map(p => p.x), zs = V3.all.map(p => p.z); V3.ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); }
           V3.stageMeshes = V3.scene.children.filter(o => o.isMesh && !o.isInstancedMesh && o.geometry.type === 'BoxGeometry' && Math.abs(o.position.x - V3.stage.x) < 0.7 && Math.abs(o.position.z - V3.stage.z) < 3.6 && o.position.y < 9);
           document.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('active', b.dataset.stage === 'end'));
